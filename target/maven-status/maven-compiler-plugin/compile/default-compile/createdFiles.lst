@@ -9,6 +9,7 @@ com/framework/interceptor/Interceptor.class
 com/framework/client/graphql/GraphQLClient.class
 com/framework/client/rest/RestClient.class
 com/framework/config/EnvironmentConfig$RetryConfig.class
+com/framework/client/grpc/proto/UserServiceGrpc$UserServiceBlockingV2Stub.class
 com/framework/client/grpc/proto/GetUserRequest$Builder.class
 com/framework/service/ProductService$CreateProductRequest$CreateProductRequestBuilder.class
 com/framework/client/grpc/proto/DeleteUserResponse$1.class
@@ -36,6 +37,7 @@ com/framework/service/UserService$CreateUserRequest$CreateUserRequestBuilder.cla
 com/framework/retry/RetryConfig$RetryConfigBuilder.class
 com/framework/client/grpc/proto/DeleteUserRequest.class
 com/framework/client/rest/RestRequest$RestRequestBuilder.class
+com/framework/client/grpc/proto/UserServiceGrpc$4.class
 com/framework/retry/RetryConfig.class
 com/framework/config/EnvironmentConfig$RetryConfig$RetryConfigBuilder.class
 com/framework/client/ApiResponse.class
