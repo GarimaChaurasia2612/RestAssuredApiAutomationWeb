@@ -1,0 +1,25 @@
+environment: production
+baseUrl: https://api.example.com
+graphqlUrl: https://api.example.com/graphql
+grpcHost: grpc.example.com
+grpcPort: 443
+
+auth:
+  oauth2TokenUrl: https://auth.example.com/oauth/token
+  clientId: prod-client-id
+  clientSecret: prod-client-secret
+  apiKey: prod-api-key-secure
+  basicAuthUser: produser
+  basicAuthPassword: prodpass789
+
+timeout:
+  connectionTimeoutMs: 20000
+  readTimeoutMs: 60000
+
+retry:
+  maxAttempts: 3
+  waitDurationMs: 5000
+
+logging:
+  level: WARN
+  prettyPrint: false
