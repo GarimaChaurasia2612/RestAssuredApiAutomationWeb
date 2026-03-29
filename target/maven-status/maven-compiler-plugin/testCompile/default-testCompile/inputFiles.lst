@@ -1,0 +1,8 @@
+/home/runner/work/RestAssuredApiAutomationWeb/RestAssuredApiAutomationWeb/src/test/java/com/framework/base/BaseTest.java
+/home/runner/work/RestAssuredApiAutomationWeb/RestAssuredApiAutomationWeb/src/test/java/com/framework/contract/ContractValidationTest.java
+/home/runner/work/RestAssuredApiAutomationWeb/RestAssuredApiAutomationWeb/src/test/java/com/framework/graphql/GraphQLApiTest.java
+/home/runner/work/RestAssuredApiAutomationWeb/RestAssuredApiAutomationWeb/src/test/java/com/framework/grpc/GrpcApiTest.java
+/home/runner/work/RestAssuredApiAutomationWeb/RestAssuredApiAutomationWeb/src/test/java/com/framework/mock/MockApiTest.java
+/home/runner/work/RestAssuredApiAutomationWeb/RestAssuredApiAutomationWeb/src/test/java/com/framework/mock/StubTest.java
+/home/runner/work/RestAssuredApiAutomationWeb/RestAssuredApiAutomationWeb/src/test/java/com/framework/rest/ProductApiTest.java
+/home/runner/work/RestAssuredApiAutomationWeb/RestAssuredApiAutomationWeb/src/test/java/com/framework/rest/UserApiTest.java

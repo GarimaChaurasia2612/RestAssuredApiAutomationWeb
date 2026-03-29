@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<suite name="Integration Test Suite" verbose="2" parallel="classes" thread-count="2">
+    <listeners>
+        <listener class-name="io.qameta.allure.testng.AllureTestNg"/>
+    </listeners>
+
+    <test name="Integration Tests">
+        <groups>
+            <run>
+                <include name="integration"/>
+            </run>
+        </groups>
+        <classes>
+            <class name="com.framework.rest.UserApiTest"/>
+            <class name="com.framework.rest.ProductApiTest"/>
+            <class name="com.framework.graphql.GraphQLApiTest"/>
+            <class name="com.framework.grpc.GrpcApiTest"/>
+        </classes>
+    </test>
+</suite>
