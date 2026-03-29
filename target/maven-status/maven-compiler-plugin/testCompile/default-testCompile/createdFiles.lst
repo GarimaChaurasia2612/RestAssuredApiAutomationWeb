@@ -1,8 +1,0 @@
-com/framework/grpc/GrpcApiTest.class
-com/framework/graphql/GraphQLApiTest.class
-com/framework/base/BaseTest.class
-com/framework/rest/UserApiTest.class
-com/framework/mock/MockApiTest.class
-com/framework/rest/ProductApiTest.class
-com/framework/mock/StubTest.class
-com/framework/contract/ContractValidationTest.class
