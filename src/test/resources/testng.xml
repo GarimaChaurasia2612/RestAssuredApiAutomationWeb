@@ -12,15 +12,33 @@
         </classes>
     </test>
 
+    <test name="Public REST API Tests">
+        <classes>
+            <class name="com.framework.rest.PublicRestApiTest"/>
+        </classes>
+    </test>
+
     <test name="GraphQL API Tests">
         <classes>
             <class name="com.framework.graphql.GraphQLApiTest"/>
         </classes>
     </test>
 
+    <test name="Public GraphQL API Tests">
+        <classes>
+            <class name="com.framework.graphql.PublicGraphQLApiTest"/>
+        </classes>
+    </test>
+
     <test name="gRPC API Tests">
         <classes>
             <class name="com.framework.grpc.GrpcApiTest"/>
+        </classes>
+    </test>
+
+    <test name="Public gRPC API Tests">
+        <classes>
+            <class name="com.framework.grpc.PublicGrpcApiTest"/>
         </classes>
     </test>
 
