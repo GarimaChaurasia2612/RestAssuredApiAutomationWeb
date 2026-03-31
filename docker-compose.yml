@@ -1,0 +1,69 @@
+# =============================================================================
+# docker-compose.yml – API Automation Framework
+# =============================================================================
+# Spins up:
+#   1. wiremock   – WireMock stub server (pre-loaded with stub mappings)
+#   2. tests      – Maven test runner (smoke | regression | integration)
+# =============================================================================
+
+version: '3.9'
+
+services:
+
+  # ─── WireMock Stub Server ────────────────────────────────────────────────
+  wiremock:
+    image: wiremock/wiremock:3.5.4
+    container_name: wiremock
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./src/test/resources/wiremock/mappings:/home/wiremock/mappings:ro
+    command: >
+      --port 8080
+      --verbose
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/__admin/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ─── Test Runner ────────────────────────────────────────────────────────
+  tests:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: test-runner
+    container_name: api-tests
+    depends_on:
+      wiremock:
+        condition: service_healthy
+    environment:
+      # Override secrets via .env file or -e flags
+      - env=${TEST_ENV:-local}
+      - API_CLIENT_ID=${API_CLIENT_ID:-local-client-id}
+      - API_CLIENT_SECRET=${API_CLIENT_SECRET:-CHANGE_ME}
+      - API_KEY=${API_KEY:-CHANGE_ME}
+      - API_BASIC_USER=${API_BASIC_USER:-admin}
+      - API_BASIC_PASSWORD=${API_BASIC_PASSWORD:-CHANGE_ME}
+      - headless=true
+    volumes:
+      - ./target:/app/target        # expose reports on the host
+    command: >
+      mvn test -P ${MAVEN_PROFILE:-smoke}
+               -Denv=${TEST_ENV:-local}
+               -B
+               --no-transfer-progress
+
+  # ─── Allure Report Server (optional) ────────────────────────────────────
+  allure:
+    image: frankescobar/allure-docker-service:latest
+    container_name: allure-server
+    ports:
+      - "5050:5050"
+    volumes:
+      - ./target/allure-results:/app/allure-results
+    environment:
+      CHECK_RESULTS_EVERY_SECONDS: 5
+      KEEP_HISTORY: 1
+    profiles:
+      - reporting      # only starts when: docker compose --profile reporting up

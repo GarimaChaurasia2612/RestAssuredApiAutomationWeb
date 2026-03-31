@@ -10,7 +10,13 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Singleton configuration manager that loads environment-specific YAML config files.
- * Supports runtime environment switching via -Denv=<environment> system property.
+ * Supports runtime environment switching via -Denv=&lt;environment&gt; system property.
+ *
+ * <p>Secret values (passwords, tokens, keys) are resolved with the following priority:
+ * <ol>
+ *   <li>Environment variable (e.g. {@code API_CLIENT_SECRET})</li>
+ *   <li>Value from the YAML config file (used as a non-secret default/placeholder)</li>
+ * </ol>
  *
  * <p>Usage:
  * <pre>
@@ -66,13 +72,43 @@ public final class ConfigManager {
                 }
                 ObjectMapper mapper = new ObjectMapper(new YAMLFactory());
                 mapper.findAndRegisterModules();
-                return mapper.readValue(is, EnvironmentConfig.class);
+                EnvironmentConfig cfg = mapper.readValue(is, EnvironmentConfig.class);
+                resolveSecrets(cfg);
+                return cfg;
             } catch (ConfigException ce) {
                 throw ce;
             } catch (Exception ex) {
                 throw new ConfigException("Failed to load config for environment: " + e, ex);
             }
         });
+    }
+
+    /**
+     * Resolves secret values from environment variables, falling back to YAML values.
+     * Environment variable names follow the pattern API_&lt;FIELD_NAME&gt; (uppercase, underscored).
+     */
+    private void resolveSecrets(EnvironmentConfig cfg) {
+        if (cfg.getAuth() == null) return;
+        EnvironmentConfig.AuthConfig auth = cfg.getAuth();
+
+        auth.setClientSecret(resolveSecret("API_CLIENT_SECRET", auth.getClientSecret()));
+        auth.setApiKey(resolveSecret("API_KEY", auth.getApiKey()));
+        auth.setBasicAuthPassword(resolveSecret("API_BASIC_PASSWORD", auth.getBasicAuthPassword()));
+        auth.setClientId(resolveSecret("API_CLIENT_ID", auth.getClientId()));
+        auth.setBasicAuthUser(resolveSecret("API_BASIC_USER", auth.getBasicAuthUser()));
+        auth.setOauth2TokenUrl(resolveSecret("API_OAUTH2_TOKEN_URL", auth.getOauth2TokenUrl()));
+    }
+
+    /**
+     * Returns the environment-variable value if present and non-blank, otherwise returns fallback.
+     */
+    private String resolveSecret(String envVarName, String fallback) {
+        String envValue = System.getenv(envVarName);
+        if (envValue != null && !envValue.isBlank()) {
+            log.debug("Secret '{}' resolved from environment variable", envVarName);
+            return envValue;
+        }
+        return fallback;
     }
 
     public String getBaseUrl() {

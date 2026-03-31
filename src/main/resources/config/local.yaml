@@ -6,11 +6,14 @@ grpcPort: 9090
 
 auth:
   oauth2TokenUrl: http://localhost:8080/oauth/token
+  # Non-secret defaults for local development.
+  # Override with env vars: API_CLIENT_ID, API_CLIENT_SECRET, API_KEY,
+  # API_BASIC_USER, API_BASIC_PASSWORD, API_OAUTH2_TOKEN_URL
   clientId: local-client-id
-  clientSecret: local-client-secret
-  apiKey: local-api-key-123
+  clientSecret: CHANGE_ME
+  apiKey: CHANGE_ME
   basicAuthUser: admin
-  basicAuthPassword: admin123
+  basicAuthPassword: CHANGE_ME
 
 timeout:
   connectionTimeoutMs: 5000

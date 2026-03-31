@@ -1,0 +1,163 @@
+# =============================================================================
+# Environment Promotion Pipeline (Point 15)
+# =============================================================================
+# Promotes a build through: dev → staging → production
+#
+# Trigger: manually (workflow_dispatch) or automatically after smoke tests
+# pass on main (via workflow_run).
+#
+# Flow:
+#   1. Run smoke on dev    → if green, run regression on staging
+#   2. Run regression on staging → if green, run smoke on production
+#   3. Post Slack summary at each gate
+# =============================================================================
+
+name: Environment Promotion
+
+on:
+  workflow_dispatch:
+    inputs:
+      start_from:
+        description: 'Start promotion from environment'
+        required: true
+        default: 'dev'
+        type: choice
+        options: [dev, staging]
+  workflow_run:
+    workflows: ["Smoke Tests"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+  checks: write
+
+jobs:
+  # ── Gate 1: dev smoke ─────────────────────────────────────────────────────
+  gate-dev:
+    name: Gate – dev smoke
+    runs-on: ubuntu-latest
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      github.event.workflow_run.conclusion == 'success'
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Smoke tests on dev
+        env:
+          API_CLIENT_ID:      ${{ secrets.API_CLIENT_ID }}
+          API_CLIENT_SECRET:  ${{ secrets.API_CLIENT_SECRET }}
+          API_KEY:            ${{ secrets.API_KEY }}
+          API_BASIC_USER:     ${{ secrets.API_BASIC_USER }}
+          API_BASIC_PASSWORD: ${{ secrets.API_BASIC_PASSWORD }}
+        run: |
+          mvn test -P smoke -Denv=dev -B --no-transfer-progress
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: promotion-dev-${{ github.run_number }}
+          path: target/allure-results
+          retention-days: 14
+
+  # ── Gate 2: staging regression ───────────────────────────────────────────
+  gate-staging:
+    name: Gate – staging regression
+    runs-on: ubuntu-latest
+    needs: gate-dev
+    timeout-minutes: 45
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Regression tests on staging
+        env:
+          API_CLIENT_ID:      ${{ secrets.STAGING_API_CLIENT_ID || secrets.API_CLIENT_ID }}
+          API_CLIENT_SECRET:  ${{ secrets.STAGING_API_CLIENT_SECRET || secrets.API_CLIENT_SECRET }}
+          API_KEY:            ${{ secrets.STAGING_API_KEY || secrets.API_KEY }}
+          API_BASIC_USER:     ${{ secrets.STAGING_API_BASIC_USER || secrets.API_BASIC_USER }}
+          API_BASIC_PASSWORD: ${{ secrets.STAGING_API_BASIC_PASSWORD || secrets.API_BASIC_PASSWORD }}
+        run: |
+          mvn test -P regression -Denv=staging -B --no-transfer-progress
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: promotion-staging-${{ github.run_number }}
+          path: target/allure-results
+          retention-days: 14
+
+  # ── Gate 3: production smoke ─────────────────────────────────────────────
+  gate-production:
+    name: Gate – production smoke
+    runs-on: ubuntu-latest
+    needs: gate-staging
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Smoke tests on production
+        env:
+          API_CLIENT_ID:      ${{ secrets.PROD_API_CLIENT_ID }}
+          API_CLIENT_SECRET:  ${{ secrets.PROD_API_CLIENT_SECRET }}
+          API_KEY:            ${{ secrets.PROD_API_KEY }}
+          API_BASIC_USER:     ${{ secrets.PROD_API_BASIC_USER }}
+          API_BASIC_PASSWORD: ${{ secrets.PROD_API_BASIC_PASSWORD }}
+        run: |
+          mvn test -P smoke -Denv=production -B --no-transfer-progress
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: promotion-production-${{ github.run_number }}
+          path: target/allure-results
+          retention-days: 30
+
+      # ── Final Slack summary ───────────────────────────────────────────────
+      - name: Notify Slack – promotion complete
+        if: success() && secrets.SLACK_WEBHOOK_URL != ''
+        uses: slackapi/slack-github-action@v1.26.0
+        with:
+          payload: |
+            {
+              "text": ":rocket: *Promotion pipeline PASSED*: dev → staging → production\nCommit: `${{ github.sha }}` | Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            }
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          SLACK_WEBHOOK_TYPE: INCOMING_WEBHOOK
+
+      - name: Notify Slack – promotion failed
+        if: failure() && secrets.SLACK_WEBHOOK_URL != ''
+        uses: slackapi/slack-github-action@v1.26.0
+        with:
+          payload: |
+            {
+              "text": ":fire: *Promotion pipeline FAILED* at production gate\nCommit: `${{ github.sha }}` | <!here> Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            }
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          SLACK_WEBHOOK_TYPE: INCOMING_WEBHOOK

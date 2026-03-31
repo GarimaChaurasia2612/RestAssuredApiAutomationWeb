@@ -6,11 +6,14 @@ grpcPort: 443
 
 auth:
   oauth2TokenUrl: https://staging-auth.example.com/oauth/token
+  # All secret values are resolved from environment variables at runtime.
+  # Required env vars: API_CLIENT_ID, API_CLIENT_SECRET, API_KEY,
+  # API_BASIC_USER, API_BASIC_PASSWORD
   clientId: staging-client-id
-  clientSecret: staging-client-secret
-  apiKey: staging-api-key-xyz
+  clientSecret: CHANGE_ME
+  apiKey: CHANGE_ME
   basicAuthUser: staginguser
-  basicAuthPassword: stagingpass456
+  basicAuthPassword: CHANGE_ME
 
 timeout:
   connectionTimeoutMs: 15000

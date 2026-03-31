@@ -3,6 +3,8 @@
 <suite name="Regression Test Suite" verbose="2" parallel="classes" thread-count="4">
     <listeners>
         <listener class-name="io.qameta.allure.testng.AllureTestNg"/>
+        <listener class-name="com.framework.base.RetryAnalyzerListener"/>
+        <listener class-name="com.framework.listener.TestManagementListener"/>
     </listeners>
 
     <test name="Regression Tests">

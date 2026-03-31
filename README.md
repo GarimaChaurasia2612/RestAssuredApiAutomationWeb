@@ -1,682 +1,1249 @@
-# Enterprise API Automation Framework
+# Enterprise API Automation Framework – Production Grade
 
-A **production-ready, scalable API automation framework** built in Java using Rest Assured as the foundation. Supports **REST**, **GraphQL**, and **gRPC** testing in a unified architecture, following clean architecture principles (SOLID, DRY, modular design).
+[![Smoke Tests](https://github.com/garimachaurasia26/RestAssuredApiAutomationWeb/actions/workflows/smoke-tests.yml/badge.svg)](https://github.com/garimachaurasia26/RestAssuredApiAutomationWeb/actions/workflows/smoke-tests.yml)
+[![Nightly Regression](https://github.com/garimachaurasia26/RestAssuredApiAutomationWeb/actions/workflows/nightly-regression.yml/badge.svg)](https://github.com/garimachaurasia26/RestAssuredApiAutomationWeb/actions/workflows/nightly-regression.yml)
+
+A **production-ready, enterprise-grade API automation framework** built in Java. Supports **REST**, **GraphQL**, and **gRPC** testing with a unified architecture, full CI/CD pipeline, Allure reporting with history, Docker support, load testing, database validation, dynamic test data, web (browser) testing, OWASP security scanning, and test management integration.
 
 ---
 
 ## Table of Contents
 
-1. [Framework Overview](#1-framework-overview)
-2. [Architecture Explanation](#2-architecture-explanation)
-3. [Execution Flow](#3-execution-flow)
-4. [Protocol Flow Explanation](#4-protocol-flow-explanation)
-5. [Contract Testing Flow](#5-contract-testing-flow)
-6. [Mock & Stub Flow](#6-mock--stub-flow)
-7. [Environment Setup](#7-environment-setup)
-8. [How to Run](#8-how-to-run)
-9. [Allure Reporting](#9-allure-reporting)
-10. [Token Management](#10-token-management)
-11. [Interceptors](#11-interceptors)
-12. [Adding New APIs](#12-adding-new-apis)
-13. [Best Practices](#13-best-practices)
+1. [What's New – Production Enhancements](#1-whats-new--production-enhancements)
+2. [Framework Architecture](#2-framework-architecture)
+3. [Full Directory Structure](#3-full-directory-structure)
+4. [Technology Stack](#4-technology-stack)
+5. [Prerequisites & Installation](#5-prerequisites--installation)
+6. [Environment Setup & Secrets](#6-environment-setup--secrets)
+7. [How to Run Tests](#7-how-to-run-tests)
+8. [CI/CD Pipelines](#8-cicd-pipelines)
+9. [Environment Promotion Pipeline](#9-environment-promotion-pipeline)
+10. [Allure Reporting](#10-allure-reporting)
+11. [Docker & Containerization](#11-docker--containerization)
+12. [Load & Performance Testing (k6)](#12-load--performance-testing-k6)
+13. [Database Validation](#13-database-validation)
+14. [Dynamic Test Data with Faker](#14-dynamic-test-data-with-faker)
+15. [Web / Browser Testing (Selenium)](#15-web--browser-testing-selenium)
+16. [Test Retry & Flakiness Tracking](#16-test-retry--flakiness-tracking)
+17. [Test Management Integration](#17-test-management-integration)
+18. [Test Coverage (JaCoCo)](#18-test-coverage-jacoco)
+19. [Security Scanning (OWASP)](#19-security-scanning-owasp)
+20. [Notifications (Slack)](#20-notifications-slack)
+21. [Protocol Guides](#21-protocol-guides)
+22. [Authentication Strategies](#22-authentication-strategies)
+23. [Adding New APIs](#23-adding-new-apis)
+24. [Best Practices & Conventions](#24-best-practices--conventions)
+25. [Troubleshooting](#25-troubleshooting)
+26. [Quick Reference Commands](#26-quick-reference-commands)
 
 ---
 
-## 1. Framework Overview
+## 1. What's New – Production Enhancements
 
-### Purpose
+The following 15 production-grade capabilities have been added on top of the original framework:
 
-This framework provides a **single, consistent testing interface** for APIs regardless of the underlying protocol. It removes the need for separate test infrastructure for REST, GraphQL, and gRPC, and enforces quality gates through:
-
-- **Contract validation** against OpenAPI/Swagger specifications
-- **Mock/stub testing** via WireMock (test without a real backend)
-- **Rich Allure reports** with request/response attachments
-- **Retry resilience** for flaky or rate-limited APIs
-- **Data-driven testing** from JSON and CSV files
-- **Token caching** with auto-refresh for OAuth2
-
-### Supported Protocols
-
-| Protocol | Library | Client Class |
-|----------|---------|-------------|
-| REST | Rest Assured 5.x | `RestClient` |
-| GraphQL | Rest Assured + JSON | `GraphQLClient` |
-| gRPC | grpc-java + protobuf | `GrpcClient` (extend) |
-
-### Folder Structure
-
-```
-src/
-├── main/
-│   ├── java/com/framework/
-│   │   ├── auth/           ← Authentication strategies
-│   │   ├── client/         ← Protocol clients (REST, GraphQL, gRPC)
-│   │   │   ├── rest/
-│   │   │   ├── graphql/
-│   │   │   └── grpc/
-│   │   ├── config/         ← Environment configuration
-│   │   ├── interceptor/    ← Pluggable request/response filters
-│   │   ├── retry/          ← Retry & resilience
-│   │   ├── service/        ← Business-level API abstractions
-│   │   └── util/           ← Helpers (JSON, CSV, assertions, schema, contract)
-│   ├── proto/              ← Protobuf definitions for gRPC
-│   └── resources/config/   ← Per-environment YAML config files
-│       ├── local.yaml
-│       ├── dev.yaml
-│       ├── staging.yaml
-│       └── production.yaml
-└── test/
-    ├── java/com/framework/
-    │   ├── base/           ← BaseTest (setup/teardown)
-    │   ├── rest/           ← REST test cases
-    │   ├── graphql/        ← GraphQL test cases
-    │   ├── grpc/           ← gRPC test cases
-    │   ├── contract/       ← Contract validation tests
-    │   └── mock/           ← Mock & stub tests (WireMock)
-    └── resources/
-        ├── contracts/      ← OpenAPI YAML specs
-        ├── data/           ← JSON/CSV test data
-        ├── schemas/        ← JSON Schema files
-        ├── wiremock/       ← WireMock stub mappings
-        └── testng*.xml     ← TestNG suite files
-```
+| # | Enhancement | Files Added / Modified |
+|---|-------------|----------------------|
+| 1 | **CI/CD Pipelines** (GitHub Actions) | `.github/workflows/smoke-tests.yml`, `nightly-regression.yml`, `release-tests.yml` |
+| 2 | **Secrets Management** (env-var resolution) | `ConfigManager.java`, all `config/*.yaml`, `.env.example` |
+| 3 | **Allure Report History & Hosting** | All CI workflows (history cache + artifact upload) |
+| 4 | **Slack Notifications** | All CI workflows (`slackapi/slack-github-action`) |
+| 5 | **Docker & docker-compose** | `Dockerfile`, `docker-compose.yml` |
+| 6 | **OWASP Security Scanning + Dependabot** | `pom.xml`, `.github/dependabot.yml`, `dependency-check-suppressions.xml` |
+| 7 | **Test Retry & Flakiness Tracking** | `RetryAnalyzer.java`, `RetryAnalyzerListener.java`, all TestNG XMLs |
+| 8 | **Database Validation** | `DBUtil.java`, H2 dependency in `pom.xml` |
+| 9 | **Dynamic Test Data (Faker)** | `TestDataFactory.java`, javafaker dependency |
+| 10 | **Load / Performance Testing (k6)** | `k6/load-test.js`, `k6/spike-test.js`, `performance` Maven profile |
+| 11 | **Test Management Integration** | `TestManagementListener.java`, `@TmsLink` on all `UserApiTest` methods |
+| 12 | **Artifact Archiving** | All CI workflows (Allure results, HTML reports, logs with retention) |
+| 13 | **Web / Browser Testing (Selenium)** | `WebDriverFactory.java`, `BasePage.java`, `WebBaseTest.java` |
+| 14 | **Test Coverage (JaCoCo)** | `pom.xml` JaCoCo plugin; coverage report uploaded in nightly CI |
+| 15 | **Environment Promotion Pipeline** | `.github/workflows/promote-environments.yml` |
 
 ---
 
-## 2. Architecture Explanation
+## 2. Framework Architecture
 
 ### Layered Architecture
 
 ```
-┌─────────────────────────────────────────────────┐
-│                  TEST LAYER                      │
-│  (UserApiTest, GraphQLApiTest, MockApiTest, …)  │
-├─────────────────────────────────────────────────┤
-│                 SERVICE LAYER                    │
-│  (UserService, ProductService — business logic) │
-├─────────────────────────────────────────────────┤
-│                  CLIENT LAYER                    │
-│  (RestClient, GraphQLClient, GrpcClient)        │
-├─────────────────────────────────────────────────┤
-│                 UTILITY LAYER                    │
-│  (ConfigManager, JsonUtil, AssertionUtil, …)    │
-└─────────────────────────────────────────────────┘
++--------------------------------------------------------------------+
+|                          TEST LAYER                                |
+|  UserApiTest  GraphQLApiTest  GrpcApiTest  MockApiTest             |
+|  ContractValidationTest  WebBaseTest (Selenium browser tests)      |
++--------------------------------------------------------------------+
+|                       SERVICE LAYER                                |
+|  UserService  ProductService  (business-level wrappers)            |
++--------------------------------------------------------------------+
+|                       CLIENT LAYER                                 |
+|  RestClient  GraphQLClient  GrpcClient                             |
++--------------------------------------------------------------------+
+|                      CROSS-CUTTING CONCERNS                        |
+|  ConfigManager  AuthStrategy  Interceptors  RetryExecutor          |
+|  DBUtil  TestDataFactory  AssertionUtil  SchemaValidator            |
+|  ContractValidator  JsonUtil  CsvDataReader                        |
++--------------------------------------------------------------------+
+                              |
+              +---------------+---------------+
+              v               v               v
+          REST API       GraphQL API       gRPC API
 ```
-
-### Layers Explained
-
-| Layer | Package | Responsibility |
-|-------|---------|----------------|
-| **Test** | `com.framework.rest/graphql/grpc/contract/mock` | Test cases annotated with TestNG and Allure |
-| **Service** | `com.framework.service` | Business-level operations (`getUserById`, `createUser`) hiding HTTP details |
-| **Client** | `com.framework.client` | Protocol-specific HTTP/gRPC call execution |
-| **Utility** | `com.framework.util`, `com.framework.config`, `com.framework.auth`, `com.framework.interceptor`, `com.framework.retry` | Cross-cutting concerns |
 
 ### Design Patterns
 
-#### Builder Pattern
-Used in `RestClient.Builder`, `GraphQLQueryBuilder`, `RestRequest.Builder`, and `RetryConfig.Builder`.
+| Pattern | Location | Purpose |
+|---------|----------|---------|
+| **Builder** | `RestClient`, `RestRequest`, `GraphQLQueryBuilder`, `RetryConfig`, `TestDataFactory` | Fluent, readable object construction |
+| **Factory** | `ClientFactory`, `GrpcClientFactory`, `WebDriverFactory` | Centralised creation with defaults |
+| **Singleton** | `ConfigManager` | Thread-safe shared config |
+| **Strategy** | `AuthStrategy` and all implementations | Swappable auth per environment |
+| **Template Method** | `BaseTest`, `WebBaseTest`, `BaseService` | Setup/teardown lifecycle |
+| **Interceptor/Filter** | `LoggingInterceptor`, `AuthInterceptor` | Pluggable HTTP cross-cutting |
 
-```java
-// Builder pattern for RestClient
-RestClient client = RestClient.builder()
-    .baseUrl("https://api.example.com")
-    .auth(new BearerTokenAuth(token))
-    .interceptor(new LoggingInterceptor())
-    .withLogging()
-    .build();
-
-// Builder pattern for GraphQL queries
-GraphQLRequest request = GraphQLQueryBuilder.query("GetUser")
-    .onType("user")
-    .field("id").field("name")
-    .variable("id", "ID!", "1")
-    .build();
-```
-
-#### Factory Pattern
-`ClientFactory` centralises client construction with consistent defaults (logging, auth, timeouts). `GrpcClientFactory` manages gRPC channel lifecycle.
-
-```java
-RestClient client = ClientFactory.createRestClient(new BearerTokenAuth(token));
-GraphQLClient gqlClient = ClientFactory.createGraphQLClient();
-```
-
-#### Singleton Pattern
-`ConfigManager` is a thread-safe singleton. It reads the environment YAML file once and caches it.
-
-```java
-ConfigManager config = ConfigManager.getInstance(); // always same instance
-String baseUrl = config.getBaseUrl();
-```
-
-#### Strategy Pattern
-`AuthStrategy` defines the interface. `BearerTokenAuth`, `OAuth2Auth`, `ApiKeyAuth`, and `BasicAuthStrategy` are the concrete strategies, swappable at runtime.
-
-```java
-AuthStrategy auth = isProduction ? new OAuth2Auth() : new BearerTokenAuth(devToken);
-RestClient client = ClientFactory.createRestClient(auth);
-```
-
----
-
-## 3. Execution Flow
+### End-to-End Call Flow
 
 ```
 Test Method
-    │
-    ▼
-Service Layer  (e.g., UserService.getUserById("1"))
-    │  builds business request
-    ▼
-Client Layer   (RestClient.get("/users/1", {}))
-    │  applies interceptors → auth → logging
-    ▼
-HTTP Request   (Rest Assured sends GET /users/1)
-    │
-    ▼
-API Response   (JSON body, status code, headers)
-    │
-    ▼
-Client Layer   (wraps in ApiResponse)
-    │
-    ▼
-Test Assertions  (AssertionUtil, SchemaValidator, ContractValidator)
-    │
-    ▼
-Allure Report  (request, response, attachments attached automatically)
+    |
+    v  calls
+Service Layer   (UserService.getUserById("1"))
+    |  builds typed request
+    v
+Client Layer    (RestClient.get("/users/{id}"))
+    |  applies: auth strategy > interceptors > logging
+    v
+HTTP Request    (Rest Assured sends GET /users/1)
+    |
+    v
+API / WireMock Stub / Docker Container
+    |
+    v
+ApiResponse     (statusCode, body, headers, responseTimeMs)
+    |
+    v
+Assertions      (AssertionUtil / SchemaValidator / ContractValidator)
+    |
+    v
+Allure Report   (request, response, schema results auto-attached)
+    |
+    v
+TestManagementListener  -->  TestRail / Jira Xray PASS/FAIL update
 ```
 
 ---
 
-## 4. Protocol Flow Explanation
-
-### REST Flow
+## 3. Full Directory Structure
 
 ```
-Test → UserService.getUserById(id)
-     → RestClient.get("/users/{id}", params)
-     → buildSpec() applies: ContentType, defaultHeaders, filters, auth
-     → Rest Assured executes HTTP GET
-     → Response wrapped in ApiResponse
-     → AssertionUtil validates status, body, schema
-```
+RestAssuredApiAutomationWeb/
+|-- .github/
+|   |-- dependabot.yml                   (weekly auto-update PRs)
+|   +-- workflows/
+|       |-- smoke-tests.yml              (PR gate: every push/PR)
+|       |-- nightly-regression.yml       (02:00 UTC daily)
+|       |-- release-tests.yml            (on every GitHub Release tag)
+|       +-- promote-environments.yml     (dev -> staging -> production)
+|
+|-- k6/
+|   |-- load-test.js                     (50 VU ramp-up, 2 min hold)
+|   +-- spike-test.js                    (200 VU burst spike test)
+|
+|-- src/
+|   |-- main/java/com/framework/
+|   |   |-- auth/
+|   |   |   |-- AuthStrategy.java        (interface)
+|   |   |   |-- BasicAuthStrategy.java
+|   |   |   |-- BearerTokenAuth.java
+|   |   |   |-- ApiKeyAuth.java
+|   |   |   |-- OAuth2Auth.java          (token cache + auto-refresh)
+|   |   |   +-- AuthException.java
+|   |   |-- client/
+|   |   |   |-- rest/
+|   |   |   |   |-- RestClient.java      (Builder pattern)
+|   |   |   |   +-- RestRequest.java
+|   |   |   |-- graphql/
+|   |   |   |   |-- GraphQLClient.java
+|   |   |   |   |-- GraphQLQueryBuilder.java
+|   |   |   |   +-- GraphQLRequest.java
+|   |   |   |-- grpc/
+|   |   |   |   |-- GrpcClient.java
+|   |   |   |   +-- GrpcClientFactory.java
+|   |   |   |-- ApiResponse.java         (status, body, headers, timing)
+|   |   |   |-- ClientFactory.java       (creates clients with defaults)
+|   |   |   +-- ProtocolClient.java
+|   |   |-- config/
+|   |   |   |-- ConfigManager.java       (Singleton, env-var secret resolution)
+|   |   |   +-- EnvironmentConfig.java   (typed YAML model)
+|   |   |-- interceptor/
+|   |   |   |-- LoggingInterceptor.java
+|   |   |   |-- AuthInterceptor.java
+|   |   |   +-- RequestModifierInterceptor.java
+|   |   |-- retry/
+|   |   |   |-- RetryConfig.java
+|   |   |   +-- RetryExecutor.java
+|   |   |-- service/
+|   |   |   |-- BaseService.java
+|   |   |   |-- UserService.java
+|   |   |   +-- ProductService.java
+|   |   +-- util/
+|   |       |-- AssertionUtil.java       (hard + soft assertions)
+|   |       |-- ContractValidator.java   (OpenAPI validation)
+|   |       |-- CsvDataReader.java
+|   |       |-- DBUtil.java              [NEW] (JDBC assertions, H2/PostgreSQL)
+|   |       |-- JsonUtil.java
+|   |       |-- SchemaValidator.java     (JSON Schema validation)
+|   |       +-- TestDataFactory.java     [NEW] (JavaFaker data generation)
+|   |
+|   |-- main/proto/user_service.proto    (gRPC service definition)
+|   |-- main/resources/config/
+|   |   |-- local.yaml
+|   |   |-- dev.yaml
+|   |   |-- staging.yaml
+|   |   +-- production.yaml
+|   |
+|   +-- test/java/com/framework/
+|       |-- base/
+|       |   |-- BaseTest.java            (abstract; setup/teardown)
+|       |   |-- RetryAnalyzer.java       [NEW] (2 retries per failing test)
+|       |   +-- RetryAnalyzerListener.java [NEW] (auto-applies to all tests)
+|       |-- contract/ContractValidationTest.java
+|       |-- graphql/GraphQLApiTest.java
+|       |-- grpc/GrpcApiTest.java
+|       |-- listener/
+|       |   +-- TestManagementListener.java [NEW] (TestRail/Jira Xray)
+|       |-- mock/MockApiTest.java
+|       |-- rest/
+|       |   |-- UserApiTest.java         (has @TmsLink TC-001..TC-007)
+|       |   +-- ProductApiTest.java
+|       +-- web/                         [NEW] (Selenium browser tests)
+|           |-- WebDriverFactory.java
+|           |-- BasePage.java
+|           +-- WebBaseTest.java
+|
++-- test/resources/
+    |-- contracts/user-api.yaml          (OpenAPI spec)
+    |-- data/users.csv + users.json
+    |-- schemas/user-schema.json + product-schema.json
+    |-- wiremock/mappings/               (WireMock stub JSON files)
+    |-- testng.xml                       (full suite)
+    |-- testng-smoke.xml
+    |-- testng-regression.xml
+    |-- testng-integration.xml
+    |-- testng-performance.xml           [NEW]
+    |-- testng-web.xml                   [NEW]
+    |-- allure.properties
+    +-- logback-test.xml
 
-```java
-// Example REST test
-ApiResponse response = userService.getUserById("1");
-AssertionUtil.assertStatusCode(response, 200);
-SchemaValidator.validate(response, "schemas/user-schema.json");
-```
-
-### GraphQL Flow
-
-```
-Test → GraphQLQueryBuilder.query("GetUser").field("id").variable("id","ID!","1").build()
-     → GraphQLClient.execute(request)
-     → Serialises to {"query": "...", "variables": {...}} JSON body
-     → HTTP POST to /graphql endpoint
-     → Response wrapped in ApiResponse
-     → Test checks for absence of "errors" field in body
-```
-
-```java
-// Example GraphQL test
-GraphQLRequest req = GraphQLQueryBuilder.query("GetUser")
-    .onType("user").field("id").field("name")
-    .variable("id", "ID!", "1").build();
-
-ApiResponse response = graphQLClient.execute(req);
-assertThat(response.getBody()).doesNotContain("\"errors\"");
-```
-
-### gRPC Flow
-
-```
-Test → GrpcClient subclass (e.g., UserGrpcClient)
-     → Creates ManagedChannel to gRPC host:port
-     → Builds Blocking/Async stub with optional bearer token interceptor
-     → Calls protobuf RPC method (e.g., getUser(GetUserRequest))
-     → Returns protobuf response message
-     → Test asserts on response fields directly
-```
-
-```java
-// Example gRPC test (with generated stubs)
-ManagedChannel channel = ManagedChannelBuilder
-    .forAddress(config.getGrpcHost(), config.getGrpcPort())
-    .usePlaintext().build();
-
-// Generated stub from user_service.proto
-GetUserRequest request = GetUserRequest.newBuilder().setId("1").build();
-GetUserResponse response = stub.getUser(request);
-assertThat(response.getUser().getName()).isEqualTo("Alice");
-```
-
----
-
-## 5. Contract Testing Flow
-
-### How OpenAPI Validation Works
-
-```
-ContractValidator loads user-api.yaml from classpath
-    │
-    ▼
-OpenApiInteractionValidator parses the spec (Atlassian library)
-    │
-    ▼
-API call is made normally (via service layer)
-    │
-    ▼
-contractValidator.validateResponse("GET", "/users/1", response)
-    │  checks: status code ∈ spec, body schema matches spec, required fields present
-    ▼
-ValidationReport inspected for ERROR-level findings
-    │
-    ▼
-ContractViolationException thrown if any contract rule fails
-    │
-    ▼
-Test FAILS with descriptive message listing all violations
-```
-
-### How Contract Breaks Are Detected
-
-| Scenario | How it's Caught |
-|----------|-----------------|
-| New required field added to response | Schema validation fails |
-| Field type changes (string → int) | Schema validation fails |
-| Enum value removed | Enum constraint violation |
-| Status code not in spec | Status code validation fails |
-| Endpoint removed | 404 → unexpected status code |
-
-```java
-// Contract validation example
-ContractValidator validator = ContractValidator.fromClasspath("contracts/user-api.yaml");
-ApiResponse response = userService.getUserById("1");
-validator.validateResponse("GET", "/users/1", response); // throws ContractViolationException on breach
-```
-
-### As a Rest Assured Filter
-
-```java
-// Attach as filter — validates every request+response automatically
-given()
-    .filter(validator.asFilter())
-    .get("/users/1")
-    .then()
-    .statusCode(200);
+(root)
+|-- .env.example                         [NEW] (template for secrets)
+|-- .gitignore                           (updated: ignores .env)
+|-- dependency-check-suppressions.xml    [NEW] (OWASP false-positive list)
+|-- docker-compose.yml                   [NEW]
+|-- Dockerfile                           [NEW] (multi-stage)
++-- pom.xml                              (updated: JaCoCo, OWASP, Faker, Selenium, H2)
 ```
 
 ---
 
-## 6. Mock & Stub Flow
+## 4. Technology Stack
 
-### How WireMock Is Used
+| Category | Technology | Version | Purpose |
+|----------|-----------|---------|---------|
+| Language | Java | 17 | Core language |
+| Build | Maven | 3.9+ | Dependency management, build lifecycle |
+| REST Testing | Rest Assured | 5.4.0 | HTTP client and assertion DSL |
+| Test Framework | TestNG | 7.9.0 | Test lifecycle, parallelism, data providers |
+| Reporting | Allure | 2.26.0 | Rich HTML reports with trend charts |
+| Mock Server | WireMock | 3.5.4 | HTTP stub server for isolated testing |
+| gRPC | grpc-java + Protobuf | 1.75.0 + 3.25.5 | gRPC protocol testing |
+| Config | SnakeYAML + Jackson | 2.2 + 2.17 | YAML environment config loading |
+| Resilience | Resilience4j | 2.2.0 | Retry, circuit breaker, rate limiter |
+| Assertions | AssertJ | 3.27.7 | Fluent hard/soft assertions |
+| Contract Testing | Atlassian OpenAPI Validator | 2.40.0 | OpenAPI spec conformance checking |
+| JSON Schema | Rest Assured JSON Schema Validator | 5.4.0 | JSON Schema Draft 7 validation |
+| Logging | SLF4J + Logback | 2.0.12 + 1.5.3 | Structured logging with rolling file |
+| **[NEW]** Dynamic Data | JavaFaker | 1.0.2 | Realistic random test data generation |
+| **[NEW]** DB Validation | H2 | 2.2.224 | In-memory JDBC for DB assertions |
+| **[NEW]** Web Testing | Selenium + WebDriverManager | 4.21.0 + 5.8.0 | Browser / UI automation |
+| **[NEW]** Load Testing | k6 | latest | JavaScript load and spike testing |
+| **[NEW]** Coverage | JaCoCo | 0.8.12 | Line coverage reports and CI enforcement |
+| **[NEW]** Security Scan | OWASP Dependency-Check | 9.2.0 | CVE scanning of all dependencies |
+| **[NEW]** CI/CD | GitHub Actions | — | Smoke, nightly, release, promotion pipelines |
+| **[NEW]** Containers | Docker + docker-compose | — | Reproducible test execution environment |
 
-```
-@BeforeClass: WireMockServer started on a dynamic port
-    │
-    ▼
-RestClient configured with WireMock base URL (http://localhost:{port})
-    │
-    ▼
-Tests run against WireMock — NO real backend needed
-    │
-    ▼
-Stubs loaded from:
-  • Classpath JSON files (src/test/resources/wiremock/mappings/*.json)
-  • Programmatic stubbing in @BeforeMethod or test body
-    │
-    ▼
-@AfterClass: WireMockServer stopped
-```
+---
 
-### Classpath Stubs (Declarative)
+## 5. Prerequisites & Installation
 
-Stubs defined in `src/test/resources/wiremock/mappings/` are loaded automatically:
+### Required Software
 
-```json
-// get-user-stub.json
-{
-  "request": { "method": "GET", "url": "/users/1" },
-  "response": {
-    "status": 200,
-    "jsonBody": { "id": "1", "name": "Alice Johnson", "email": "alice@example.com" }
-  }
-}
-```
+| Tool | Min Version | Install |
+|------|------------|---------|
+| Java JDK | 17 | `brew install openjdk@17` or [adoptium.net](https://adoptium.net) |
+| Maven | 3.9 | `brew install maven` or [maven.apache.org](https://maven.apache.org) |
+| Docker Desktop | 24 | [docker.com/products/docker-desktop](https://www.docker.com/products/docker-desktop) |
+| k6 (optional) | latest | `brew install k6` or [k6.io](https://k6.io/docs/get-started/installation/) |
+| Allure CLI (optional) | 2.26 | `brew install allure` |
 
-### Programmatic Stubs
+### Clone & Build
 
-```java
-wireMockServer.stubFor(
-    get(urlEqualTo("/users/42"))
-        .willReturn(aResponse()
-            .withStatus(200)
-            .withBody("{\"id\": \"42\", \"name\": \"Test User\"}"))
-);
-```
+```bash
+# Clone the repository
+git clone https://github.com/garimachaurasia26/RestAssuredApiAutomationWeb.git
+cd RestAssuredApiAutomationWeb
 
-### How Stubs Simulate Edge Cases
+# Pre-download all Maven dependencies (no network needed after this)
+mvn dependency:go-offline -B
 
-| Scenario | Stub Configuration |
-|----------|--------------------|
-| Not found | `withStatus(404)` |
-| Server error | `serverError()` |
-| Rate limiting | `withStatus(429).withHeader("Retry-After","60")` |
-| Timeout | `withFixedDelay(5000)` |
-| Network fault | `withFault(Fault.EMPTY_RESPONSE)` |
-| Stateful behaviour | `inScenario(...).whenScenarioStateIs(...)` |
+# Verify the project compiles without running tests
+mvn compile -q
 
-### Dynamic Response Templating
-
-```json
-{
-  "response": {
-    "body": "{ \"url\": \"{{request.url}}\", \"method\": \"{{request.method}}\" }",
-    "transformers": ["response-template"]
-  }
-}
+# Confirm versions
+java -version     # should show 17.x
+mvn -version      # should show 3.9.x
 ```
 
 ---
 
-## 7. Environment Setup
+## 6. Environment Setup & Secrets
 
-### Prerequisites
+### How Environment Config Works
 
-- Java 17+
-- Maven 3.9+
-- (Optional) Allure CLI for report generation: `brew install allure`
+The framework loads the YAML file matching the `-Denv` property:
 
-### Config Files
-
-Each environment has a YAML file at `src/main/resources/config/<env>.yaml`:
-
-```yaml
-# staging.yaml
-environment: staging
-baseUrl: https://staging-api.example.com
-graphqlUrl: https://staging-api.example.com/graphql
-grpcHost: staging-grpc.example.com
-grpcPort: 443
-
-auth:
-  oauth2TokenUrl: https://staging-auth.example.com/oauth/token
-  clientId: staging-client-id
-  clientSecret: staging-client-secret
-  apiKey: staging-api-key-xyz
-  basicAuthUser: staginguser
-  basicAuthPassword: stagingpass456
-
-timeout:
-  connectionTimeoutMs: 15000
-  readTimeoutMs: 30000
-
-retry:
-  maxAttempts: 5
-  waitDurationMs: 2000
-
-logging:
-  level: INFO
-  prettyPrint: false
+```
+src/main/resources/config/
+|-- local.yaml       default (localhost:8080)
+|-- dev.yaml         development server
+|-- staging.yaml     staging server
++-- production.yaml  production (smoke tests only)
 ```
 
-### Switching Environments
+Select environment:
 
 ```bash
-# Default: local
-mvn test
-
-# Run against dev
-mvn test -Denv=dev
-
-# Run against staging
-mvn test -Denv=staging
-
-# Run against production
-mvn test -Denv=production
+mvn test -Denv=staging     # loads staging.yaml
+mvn test -Denv=dev         # loads dev.yaml
+mvn test                   # defaults to local.yaml
 ```
 
-`ConfigManager` picks up the `env` system property and loads the corresponding YAML file. The singleton is initialised once per JVM run.
+### Secret Resolution Priority
+
+`ConfigManager.java` applies the following **priority** for each secret field:
+
+```
+1st priority: Environment variable  (e.g., export API_CLIENT_SECRET=xyz)
+2nd priority: Value in YAML file    (should be a placeholder, never a real secret)
+```
+
+YAML files contain only `CHANGE_ME` placeholders for secrets — real values come from environment variables.
+
+### Environment Variables Reference
+
+| Variable | Description | Required? |
+|----------|-------------|-----------|
+| `API_CLIENT_ID` | OAuth2 client ID | Yes (auth tests) |
+| `API_CLIENT_SECRET` | OAuth2 client secret | Yes (auth tests) |
+| `API_KEY` | API key for header-based auth | Yes (auth tests) |
+| `API_BASIC_USER` | Basic auth username | Yes (auth tests) |
+| `API_BASIC_PASSWORD` | Basic auth password | Yes (auth tests) |
+| `API_OAUTH2_TOKEN_URL` | OAuth2 token endpoint | Yes (OAuth2 tests) |
+| `SLACK_WEBHOOK_URL` | Slack incoming webhook URL | Optional (CI only) |
+| `TESTRAIL_URL` | TestRail base URL | Optional |
+| `TESTRAIL_USER` | TestRail user email | Optional |
+| `TESTRAIL_API_KEY` | TestRail API key | Optional |
+| `TESTRAIL_PROJECT_ID` | TestRail numeric project ID | Optional |
+| `DB_URL` | JDBC URL | Optional (default: H2 in-memory) |
+| `DB_USERNAME` | Database username | Optional (default: `sa`) |
+| `DB_PASSWORD` | Database password | Optional (default: empty) |
+
+### Local Developer Setup
+
+```bash
+# Copy the example file
+cp .env.example .env
+
+# Fill in real values (.env is git-ignored)
+nano .env
+
+# Export to current shell (Linux/macOS)
+export $(grep -v '^#' .env | xargs)
+
+# Or use IntelliJ IDEA > Run Configuration > EnvFile plugin
+```
+
+> **Security note:** `.env` is listed in `.gitignore`. Never commit real credentials.
+> Use GitHub repository secrets for CI/CD pipelines.
 
 ---
 
-## 8. How to Run
+## 7. How to Run Tests
 
-### Run All Tests
+### Quick Start
 
 ```bash
-mvn test
-# or explicitly:
-mvn test -P all
+# Smoke tests (fastest ~2 min)
+mvn test -P smoke -Denv=local
+
+# Regression tests
+mvn test -P regression -Denv=dev
+
+# Integration tests
+mvn test -P integration -Denv=staging
+
+# Full suite
+mvn test -P all -Denv=local
+
+# Performance baseline (validates SLA thresholds)
+mvn test -P performance -Denv=staging
+
+# Browser/web tests (headless Chrome)
+mvn test -P web -Dbrowser=chrome -Dheadless=true -Denv=staging
 ```
 
-### Run Smoke Tests
+### Maven Profiles Reference
+
+| Profile | TestNG Suite | Default Env | Threads | Purpose |
+|---------|-------------|-------------|---------|---------|
+| `all` *(default)* | `testng.xml` | `local` | 4 | Run all test classes |
+| `smoke` | `testng-smoke.xml` | *(must set)* | 2 | PR gate; fastest quality check |
+| `regression` | `testng-regression.xml` | *(must set)* | 4 | Full nightly regression |
+| `integration` | `testng-integration.xml` | *(must set)* | 2 | Cross-service integration |
+| `performance` | `testng-performance.xml` | `staging` | 4 | Response time SLA validation |
+| `web` | `testng-web.xml` | *(must set)* | 2 | Selenium browser tests |
+| `skip-security-scan` | *(any)* | *(any)* | — | Skip OWASP scan (faster builds) |
+
+### Run a Single Test or Method
 
 ```bash
-mvn test -P smoke
-# or:
-mvn test -Dsuite.file=src/test/resources/testng-smoke.xml
+# Single class
+mvn test -Dtest=UserApiTest -Denv=dev
+
+# Single method
+mvn test -Dtest="UserApiTest#testGetAllUsers_returns200" -Denv=dev
+
+# Multiple methods
+mvn test -Dtest="UserApiTest#testGetAllUsers_returns200+testCreateUser_validPayload_returns201" -Denv=dev
 ```
 
-### Run Regression Tests
+### Run by TestNG Group
 
 ```bash
-mvn test -P regression
+mvn test -Dgroups=smoke -Denv=dev
+mvn test -Dgroups=regression -Denv=staging
 ```
 
-### Run Integration Tests
+### Override Thread Count
 
 ```bash
-mvn test -P integration
+mvn test -P regression -DthreadCount=8 -Denv=staging
 ```
 
-### Run Against a Specific Environment
+### Browser Options (Web Tests)
 
 ```bash
-mvn test -Denv=staging -P regression
-```
+# Chrome headless (CI-compatible — default)
+mvn test -P web -Dbrowser=chrome -Dheadless=true
 
-### Run a Specific Test Class
+# Firefox headless
+mvn test -P web -Dbrowser=firefox -Dheadless=true
 
-```bash
-mvn test -Dtest=UserApiTest
-```
+# Edge
+mvn test -P web -Dbrowser=edge -Dheadless=true
 
-### Run Tests with a Specific Tag/Group
-
-```bash
-mvn test -Dgroups=smoke
-mvn test -Dgroups="smoke,contract"
-```
-
-### Run with Parallel Execution
-
-Parallel execution is configured in the TestNG XML suites. To adjust thread count:
-
-```bash
-mvn test -Dthreads=8
+# Visible Chrome for debugging
+mvn test -P web -Dbrowser=chrome -Dheadless=false -Denv=local
 ```
 
 ---
 
-## 9. Allure Reporting
+## 8. CI/CD Pipelines
 
-### Generate Report
+### Workflow Summary
+
+```
+Every PR / push to main
+    |
+    v
+smoke-tests.yml
+  - JDK 17 + Maven cache
+  - mvn test -P smoke -Denv=dev
+  - Allure history cache (trend charts)
+  - Uploads: results artifact, HTML report artifact, logs artifact
+  - Publishes test results as PR check
+  - Slack alert on failure
+
+
+Every night at 02:00 UTC
+    |
+    v
+nightly-regression.yml
+  - mvn test -P regression -Denv=staging
+  - JaCoCo coverage report uploaded
+  - Allure HTML report artifact (30-day retention)
+  - Slack message on both pass and fail
+
+
+On GitHub Release published
+    |
+    v
+release-tests.yml
+  Job 1: staging-full  -> mvn test -P all -Denv=staging
+  Job 2: production-smoke (only if Job 1 passes)
+                        -> mvn test -P smoke -Denv=production
+  Both jobs: 90-day artifact retention + Slack notifications
+```
+
+### GitHub Actions Secrets Setup
+
+Go to **GitHub repo → Settings → Secrets and variables → Actions**:
+
+| Secret | Description |
+|--------|-------------|
+| `API_CLIENT_ID` | OAuth2 client ID |
+| `API_CLIENT_SECRET` | OAuth2 client secret |
+| `API_KEY` | API key |
+| `API_BASIC_USER` | Basic auth username |
+| `API_BASIC_PASSWORD` | Basic auth password |
+| `STAGING_API_CLIENT_SECRET` | Staging-specific secret (optional) |
+| `PROD_API_CLIENT_SECRET` | Production secret |
+| `SLACK_WEBHOOK_URL` | Slack incoming webhook URL |
+| `TESTRAIL_API_KEY` | TestRail API key (optional) |
+
+### Manual Trigger via GitHub CLI
 
 ```bash
-# Run tests (results written to target/allure-results)
-mvn test
+gh workflow run nightly-regression.yml -f environment=staging
+gh workflow run release-tests.yml -f tag=v1.2.0
+gh run list --workflow=smoke-tests.yml --limit=5
+```
 
-# Generate HTML report
+---
+
+## 9. Environment Promotion Pipeline
+
+`promote-environments.yml` implements a **3-stage gated pipeline**:
+
+```
+Trigger: workflow_dispatch  OR  after smoke tests pass on main
+    |
+    v
+Gate 1 -- dev smoke
+    mvn test -P smoke -Denv=dev
+    |  FAIL --> Stop + Slack alert
+    v  PASS
+Gate 2 -- staging regression
+    mvn test -P regression -Denv=staging
+    |  FAIL --> Stop + Slack alert
+    v  PASS
+Gate 3 -- production smoke
+    mvn test -P smoke -Denv=production
+    |  FAIL --> Critical Slack alert
+    v  PASS
+Slack: "Promotion PASSED: dev -> staging -> production"
+```
+
+Each gate is a separate GitHub Actions job with `needs:` dependency — failures stop the chain immediately.
+
+```bash
+# Trigger full promotion pipeline
+gh workflow run promote-environments.yml -f start_from=dev
+
+# Start from staging (skip dev gate)
+gh workflow run promote-environments.yml -f start_from=staging
+```
+
+---
+
+## 10. Allure Reporting
+
+### Generate & View Report Locally
+
+```bash
+# Step 1: Run tests
+mvn test -P smoke -Denv=local -Dmaven.test.failure.ignore=true
+
+# Step 2: Generate HTML report
 mvn allure:report
 
-# Open report in browser (requires allure CLI)
+# Step 3: Open report
+open target/site/allure-report/index.html          # macOS
+xdg-open target/site/allure-report/index.html      # Linux
+
+# Or serve with auto-refresh (requires Allure CLI)
 allure serve target/allure-results
 ```
 
-### What Reports Include
-
-- **Test results** — pass/fail/skip with duration
-- **Request details** — method, URL, headers, body (attached via `AllureRestAssured` filter)
-- **Response details** — status code, headers, body
-- **Custom attachments** — added via `attachToAllure(name, content)` in tests
-- **Test steps** — using `@Step` annotations
-- **Epics/Features/Stories** — hierarchical organisation from `@Epic`, `@Feature`, `@Story`
-- **Severity levels** — `@Severity(SeverityLevel.CRITICAL)` etc.
-- **Environment** — environment name from `ConfigManager`
-
-### Allure Annotations Reference
+### Allure Annotation Reference
 
 ```java
-@Epic("User Management")       // Top-level grouping
-@Feature("REST API - Users")   // Sub-grouping
-@Story("Create User")          // Test story/scenario
-@Severity(SeverityLevel.CRITICAL)
-@Description("Verify user creation returns 201")
-@Step("Call POST /users with {request}")  // Step description
+@Epic("User Management")             // Level 1: business domain
+@Feature("REST API - Users")         // Level 2: feature area
+@Story("Create User")                // Level 3: user story
+@Severity(SeverityLevel.CRITICAL)    // CRITICAL / NORMAL / MINOR / TRIVIAL
+@TmsLink("TC-001")                   // Test management case ID (clickable link)
+@Description("One sentence goal")    // Shown in report body
+```
+
+### Report Features
+
+| Feature | How It Works |
+|---------|-------------|
+| Trend charts | Allure history folder cached between CI runs via `actions/cache` |
+| Request/Response | Auto-attached by `AllureRestAssured` filter on every REST call |
+| Failure details | `Allure.addAttachment("Error", ...)` in `BaseTest.tearDown()` |
+| Flaky test badge | Tests passing on retry marked flaky automatically by `AllureTestNg` |
+| Browser screenshots | `WebBaseTest.tearDownDriver()` attaches screenshot on test failure |
+
+### Allure Docker Server
+
+```bash
+docker compose --profile reporting up allure
+# Open http://localhost:5050 — updates automatically every 5 seconds
 ```
 
 ---
 
-## 10. Token Management
+## 11. Docker & Containerization
 
-### OAuth2 Token Caching & Auto-Refresh
+### Build the Image
 
-`OAuth2Auth` implements a thread-safe token cache with automatic refresh:
-
+```bash
+docker build -t api-tests .
 ```
-First request:
-  cache miss → POST /oauth/token → store(token, expiresAt) → return token
 
-Subsequent requests:
-  cache hit + not expired → return cached token
+The `Dockerfile` uses a **multi-stage build**:
+- **Stage 1 (`deps`):** Pre-fetches all Maven dependencies into a cached layer
+- **Stage 2 (`test-runner`):** Copies sources into a slim image reusing the dep cache
 
-Near expiry (within 30 seconds):
-  synchronized block → refresh token → update cache → return new token
+### Run Tests in Docker
+
+```bash
+# Smoke tests (pass secrets as -e flags)
+docker run --rm \
+  -e env=local \
+  -e API_CLIENT_SECRET=my-secret \
+  -v "$(pwd)/target:/app/target" \
+  api-tests
+
+# Regression with custom environment
+docker run --rm \
+  -e env=staging \
+  -e API_CLIENT_SECRET=my-secret \
+  -v "$(pwd)/target:/app/target" \
+  api-tests \
+  mvn test -P regression -Denv=staging -B
 ```
+
+### docker-compose (Recommended)
+
+```bash
+# Start WireMock server + run smoke tests
+docker compose up --build
+
+# Results appear in ./target/ on the host
+open target/site/allure-report/index.html
+
+# Include Allure server (port 5050)
+docker compose --profile reporting up
+
+# Run regression instead of smoke
+MAVEN_PROFILE=regression docker compose up
+
+# Stop everything
+docker compose down
+```
+
+### docker-compose Services
+
+| Service | Image | Purpose | Port |
+|---------|-------|---------|------|
+| `wiremock` | `wiremock/wiremock:3.5.4` | Stub server with pre-loaded mappings from `wiremock/mappings/` | 8080 |
+| `tests` | Built from `Dockerfile` | Maven test runner; waits for `wiremock` healthy | — |
+| `allure` | `frankescobar/allure-docker-service` | Live report server (optional profile) | 5050 |
+
+The `tests` service has a `depends_on: condition: service_healthy` on `wiremock`, ensuring stubs are ready before any test runs.
+
+---
+
+## 12. Load & Performance Testing (k6)
+
+k6 scripts live in `k6/` and run independently of Maven.
+
+### Install k6
+
+```bash
+# macOS
+brew install k6
+
+# Ubuntu/Debian
+sudo apt-get update && sudo apt-get install k6
+
+# Windows (Chocolatey)
+choco install k6
+
+# Verify
+k6 version
+```
+
+### Run Load Tests
+
+```bash
+# Ramp-up load test (30s ramp to 50 VUs, 1 min hold, 30s ramp-down)
+k6 run k6/load-test.js \
+    --env BASE_URL=https://staging-api.example.com \
+    --env API_KEY=your-api-key
+
+# Spike test (sudden burst to 200 VUs)
+k6 run k6/spike-test.js \
+    --env BASE_URL=https://staging-api.example.com
+
+# Save results to JSON for post-analysis
+k6 run k6/load-test.js \
+    --env BASE_URL=https://staging-api.example.com \
+    --out json=k6/results.json
+
+# Stream to InfluxDB + Grafana dashboard
+k6 run k6/load-test.js \
+    --env BASE_URL=https://staging-api.example.com \
+    --out influxdb=http://localhost:8086/k6
+```
+
+### SLA Thresholds (k6 fails the build if violated)
+
+| Metric | Threshold |
+|--------|-----------|
+| `http_req_duration` p(95) | < 500ms |
+| `get_users_duration` p(95) | < 400ms |
+| `create_user_duration` p(95) | < 600ms |
+| `errors` rate | < 1% |
+| `http_req_failed` rate | < 1% |
+
+### Performance Maven Profile (TestNG timing checks)
+
+```bash
+mvn test -P performance -Denv=staging
+```
+
+Runs the smoke group and asserts `AssertionUtil.assertResponseTimeBelow(response, 500)`.
+
+---
+
+## 13. Database Validation
+
+`DBUtil` provides JDBC-based assertions to verify that API operations actually persist or delete data in the database.
+
+### Configure
+
+Set environment variables (framework defaults to H2 in-memory if unset):
+
+```bash
+export DB_URL=jdbc:postgresql://localhost:5432/mydb
+export DB_USERNAME=testuser
+export DB_PASSWORD=testpass
+```
+
+Or configure programmatically in a `@BeforeClass`:
 
 ```java
-// OAuth2Auth is used as a strategy — token management is transparent
-AuthStrategy auth = new OAuth2Auth(); // reads config automatically
-RestClient client = ClientFactory.createRestClient(auth);
-
-// OR with explicit credentials
-AuthStrategy auth = new OAuth2Auth(tokenUrl, clientId, secret, "openid");
+@BeforeClass
+public void setUpDb() {
+    DBUtil.configure("jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1", "sa", "");
+}
 ```
 
-### Token Invalidation
+### Assertion Methods
 
 ```java
-OAuth2Auth.clearCache(); // clears all cached tokens (called in @AfterSuite)
-```
+// Assert at least one matching row exists
+DBUtil.assertRowExists(
+    "SELECT 1 FROM users WHERE email = ?", "alice@example.com"
+);
 
-### Other Auth Strategies
+// Assert zero matching rows (e.g., after a DELETE)
+DBUtil.assertRowNotExists(
+    "SELECT 1 FROM users WHERE id = ?", "deleted-id"
+);
 
-```java
-// Bearer token (static)
-new BearerTokenAuth("eyJhbGc...")
+// Assert exact row count
+DBUtil.assertRowCount(
+    "SELECT COUNT(*) FROM users WHERE role = ?", 3, "admin"
+);
 
-// API key in header
-new ApiKeyAuth("X-API-Key", "secret-key")
+// Assert a specific column value in the first result row
+DBUtil.assertColumnValue(
+    "SELECT name FROM users WHERE email = ?",
+    "name", "Alice Johnson", "alice@example.com"
+);
 
-// API key as query parameter
-new ApiKeyAuth("api_key", "secret", ApiKeyAuth.Location.QUERY_PARAM)
+// Raw query for complex custom assertions
+List<Map<String, Object>> rows = DBUtil.query(
+    "SELECT id, email, created_at FROM users WHERE role = ?", "admin"
+);
+assertThat(rows).hasSize(3);
 
-// Basic auth
-new BasicAuthStrategy("username", "password")
+// Execute DML and check affected rows
+int affected = DBUtil.execute(
+    "UPDATE users SET role = ? WHERE id = ?", "moderator", "123"
+);
+assertThat(affected).isEqualTo(1);
 ```
 
 ---
 
-## 11. Interceptors
+## 14. Dynamic Test Data with Faker
 
-### How Interceptors Work
+`TestDataFactory` generates realistic, randomised test data using JavaFaker.
 
-Interceptors implement the `Interceptor` interface (which extends Rest Assured's `Filter`). They sit in the request pipeline and can inspect or modify requests and responses.
-
-```
-Request → LoggingInterceptor → AuthInterceptor → RequestModifierInterceptor → API
-                                                                              ↓
-Response ← LoggingInterceptor ← AuthInterceptor ← RequestModifierInterceptor ←
-```
-
-### Built-in Interceptors
-
-| Interceptor | Purpose |
-|-------------|---------|
-| `LoggingInterceptor` | Logs request/response with correlation ID |
-| `AuthInterceptor` | Injects auth headers via `AuthStrategy` |
-| `RequestModifierInterceptor` | Adds/modifies static or dynamic headers |
-
-### Adding an Interceptor to a Client
+### Generate User Data
 
 ```java
-RestClient client = RestClient.builder()
-    .interceptor(new LoggingInterceptor(true))
-    .interceptor(new AuthInterceptor(new BearerTokenAuth(token)))
-    .interceptor(RequestModifierInterceptor.builder()
-        .header("X-App-Version", "2.0")
-        .header("X-Environment", "staging")
-        .dynamicHeader("X-Request-Time", req -> Instant.now().toString())
-        .build())
+// One random user — all fields populated
+Map<String, Object> user = TestDataFactory.user().build();
+// {name:"Alice Johnson", email:"alice.j@gmail.com", role:"admin", phone:"...", address:"..."}
+
+// With specific field overrides
+Map<String, Object> admin = TestDataFactory.user()
+    .name("Test Admin")
+    .email(TestDataFactory.uniqueEmail())   // timestamp-based unique email
+    .role("admin")
+    .build();
+
+// List of 10 users for bulk tests
+List<Map<String, Object>> users = TestDataFactory.users(10);
+```
+
+### Generate Product Data
+
+```java
+Map<String, Object> product = TestDataFactory.product()
+    .name("Premium Widget")
+    .price(99.99)
+    .stock(50)
     .build();
 ```
 
-### Writing a Custom Interceptor
+### Utility Methods
 
 ```java
-public class MetricsInterceptor implements Interceptor {
+String email   = TestDataFactory.uniqueEmail(); // safe for parallel runs
+String id      = TestDataFactory.uuid();        // random UUID
+int    qty     = TestDataFactory.randomInt(1, 100);
+Map<String, String> addr  = TestDataFactory.address();
+Map<String, String> creds = TestDataFactory.credentials();
+```
 
-    @Override
-    public Response filter(FilterableRequestSpecification req,
-                           FilterableResponseSpecification resp,
-                           FilterContext ctx) {
-        long start = System.currentTimeMillis();
-        Response response = ctx.next(req, resp);
-        long elapsed = System.currentTimeMillis() - start;
-        MetricsRegistry.record(req.getURI(), elapsed, response.statusCode());
-        return response;
-    }
+### Use with TestNG DataProvider
 
-    @Override
-    public String getName() { return "MetricsInterceptor"; }
+```java
+@DataProvider(name = "dynamicUsers")
+public Object[][] dynamicUsers() {
+    return TestDataFactory.users(5).stream()
+        .map(u -> new Object[]{u})
+        .toArray(Object[][]::new);
+}
+
+@Test(dataProvider = "dynamicUsers")
+public void testCreateUser_dynamicData(Map<String, Object> userData) {
+    CreateUserRequest req = CreateUserRequest.builder()
+        .name((String) userData.get("name"))
+        .email((String) userData.get("email"))
+        .role((String) userData.get("role"))
+        .build();
+    AssertionUtil.assertStatusCode(userService.createUser(req), 201);
 }
 ```
 
 ---
 
-## 12. Adding New APIs
+## 15. Web / Browser Testing (Selenium)
 
-### Step 1: Add Service Method
+### Create a Page Object
 
 ```java
-// src/main/java/com/framework/service/OrderService.java
-public class OrderService extends BaseService {
+// src/test/java/com/framework/web/LoginPage.java
+public class LoginPage extends BasePage {
 
-    private static final String ORDERS_PATH = "/orders";
+    @FindBy(id = "username")              private WebElement usernameInput;
+    @FindBy(id = "password")              private WebElement passwordInput;
+    @FindBy(css = "button[type='submit']") private WebElement loginButton;
 
-    public ApiResponse createOrder(CreateOrderRequest request) {
-        return post(ORDERS_PATH, request);
-    }
+    public LoginPage(WebDriver driver) { super(driver); }
 
-    public ApiResponse getOrderById(String orderId) {
-        return get(ORDERS_PATH + "/" + orderId, Map.of());
-    }
-
-    @Data @Builder @Jacksonized
-    public static class CreateOrderRequest {
-        private String userId;
-        private List<String> productIds;
-        private String paymentMethod;
+    public void login(String user, String pass) {
+        type(usernameInput, user);
+        type(passwordInput, pass);
+        click(loginButton);
     }
 }
 ```
 
-### Step 2: Add JSON Schema
+### Create a Web Test
+
+```java
+@Epic("Web UI")
+@Feature("Authentication")
+public class LoginTest extends WebBaseTest {
+
+    @Test(groups = "smoke")
+    @Story("Login with valid credentials")
+    @TmsLink("TC-WEB-001")
+    public void testLogin_validCredentials_redirectsToDashboard() {
+        driver.get(config.getBaseUrl() + "/login");
+        LoginPage page = new LoginPage(driver);
+
+        page.login(config.getBasicAuthUser(), config.getBasicAuthPassword());
+        page.waitForUrlContains("/dashboard");
+
+        assertThat(driver.getCurrentUrl()).contains("/dashboard");
+        page.takeScreenshot("Dashboard after login");
+    }
+}
+```
+
+### Register in testng-web.xml
+
+```xml
+<test name="Web UI Tests">
+    <classes>
+        <class name="com.framework.web.LoginTest"/>
+    </classes>
+</test>
+```
+
+### Run Web Tests
+
+```bash
+# Chrome headless (CI-compatible, default)
+mvn test -P web -Dbrowser=chrome -Dheadless=true -Denv=staging
+
+# Firefox headless
+mvn test -P web -Dbrowser=firefox -Dheadless=true
+
+# Visible Chrome for local debugging
+mvn test -P web -Dbrowser=chrome -Dheadless=false -Denv=local
+```
+
+**Automatic screenshot on failure:** `WebBaseTest.tearDownDriver()` captures and attaches a screenshot to the Allure report whenever a test fails.
+
+---
+
+## 16. Test Retry & Flakiness Tracking
+
+### How It Works
+
+`RetryAnalyzerListener` is registered in **all TestNG suite XML files**. It automatically applies `RetryAnalyzer` to every `@Test` method — no per-method annotation change needed.
+
+```
+Attempt 1 -> FAIL  ->  retry() returns true  ->  Attempt 2
+Attempt 2 -> FAIL  ->  retry() returns true  ->  Attempt 3
+Attempt 3 -> FAIL  ->  retry() returns false ->  Test marked FAILED
+```
+
+Default max retries: **2** (3 total attempts). Change `MAX_RETRY_COUNT` in `RetryAnalyzer.java`.
+
+### Flaky Tests in Allure
+
+Tests that pass on retry are marked **flaky** by `AllureTestNg`:
+- A retry badge appears on the test name
+- A "Retries" tab shows all attempt timings and failure messages
+- Trend charts show flakiness rate over time
+
+### Disable Retry for a Specific Test
+
+```java
+public class NoRetry implements IRetryAnalyzer {
+    public boolean retry(ITestResult r) { return false; }
+}
+
+@Test(retryAnalyzer = NoRetry.class)
+public void testThatMustNotRetry() { ... }
+```
+
+---
+
+## 17. Test Management Integration
+
+### Setup TestRail
+
+```bash
+export TESTRAIL_URL=https://yourcompany.testrail.io
+export TESTRAIL_USER=automation@yourcompany.com
+export TESTRAIL_API_KEY=your-api-key
+export TESTRAIL_PROJECT_ID=1
+```
+
+### Annotate Tests
+
+```java
+@Test(groups = "smoke")
+@TmsLink("TC-001")       // TestRail / Jira Xray case ID
+public void testGetAllUsers_returns200() { ... }
+```
+
+All `UserApiTest` methods already have `@TmsLink` annotations (`TC-001` through `TC-007`).
+
+### How It Works
+
+`TestManagementListener` is wired in all TestNG XML files. After each test it:
+1. Reads the `@TmsLink` value from the test method
+2. If `TESTRAIL_URL` + `TESTRAIL_API_KEY` are set, posts the result (PASS/FAIL/SKIP)
+3. If env vars are absent, the listener is a no-op — safe to run without TestRail
+
+### Activate Real HTTP Calls
+
+Open `TestManagementListener.java`, find the `reportResult()` method, and replace the stub log with a real HTTP call to your TMS API. The `tmsUrl`, `tmsUser`, `tmsApiKey`, `projectId`, `tmsId`, and `status` variables are already prepared.
+
+---
+
+## 18. Test Coverage (JaCoCo)
+
+### Generate Coverage Report
+
+```bash
+# Run tests and generate coverage
+mvn test jacoco:report
+
+# Open the report
+open target/site/jacoco/index.html
+```
+
+### Coverage Threshold
+
+JaCoCo enforces **50% line coverage** on the `com.framework` package. The build fails if coverage drops below this. Edit `pom.xml` to adjust:
+
+```xml
+<minimum>0.70</minimum>   <!-- raise to 70% -->
+```
+
+### Skip Coverage Check
+
+```bash
+mvn test -Djacoco.skip=true
+```
+
+### In CI
+
+The nightly regression workflow uploads the JaCoCo HTML report as artifact `coverage-report-<run_number>` with 30-day retention. Download and open `index.html` to view.
+
+---
+
+## 19. Security Scanning (OWASP)
+
+### Run CVE Scan
+
+```bash
+# Downloads NVD database on first run (~5 min), subsequent runs are fast
+mvn dependency-check:check
+
+# Open the report
+open target/dependency-check-report/dependency-check-report.html
+```
+
+### Build Failure Threshold
+
+Build fails if any dependency has a CVE with CVSS score >= **7.0** (High or Critical). Adjust in `pom.xml`:
+
+```xml
+<failBuildOnCVSS>7</failBuildOnCVSS>
+```
+
+### Suppress False Positives
+
+Edit `dependency-check-suppressions.xml`:
+
+```xml
+<suppress>
+    <notes>False positive – CVE applies to version X only. Reviewed: 2025-01-01</notes>
+    <cve>CVE-2024-12345</cve>
+</suppress>
+```
+
+### Skip During Development
+
+```bash
+mvn test -P skip-security-scan
+```
+
+### Dependabot
+
+`.github/dependabot.yml` opens weekly PRs to bump:
+- Maven dependencies (grouped by library: Allure, gRPC, Jackson, Rest Assured)
+- GitHub Actions versions
+
+These PRs trigger the `smoke-tests` workflow before merge.
+
+---
+
+## 20. Notifications (Slack)
+
+### Setup
+
+1. Create a Slack Incoming Webhook at [api.slack.com/messaging/webhooks](https://api.slack.com/messaging/webhooks)
+2. Add the URL as GitHub secret **`SLACK_WEBHOOK_URL`**
+
+### Notification Events
+
+| Trigger | Message |
+|---------|---------|
+| PR smoke test fails | `:x: Smoke Tests FAILED on main (env: dev)` |
+| Nightly regression passes | `:white_check_mark: Nightly Regression PASSED on staging` |
+| Nightly regression fails | `:x: Nightly Regression FAILED on staging <!here> investigate` |
+| Release staging tests done | pass/fail message with release tag |
+| Production smoke fails | `:fire: Production smoke FAILED <!here>` |
+| Promotion pipeline succeeds | `:rocket: Promotion PASSED: dev -> staging -> production` |
+
+---
+
+## 21. Protocol Guides
+
+### REST
+
+```java
+@Epic("User Management")
+@Feature("REST API - Users")
+public class UserApiTest extends BaseTest {
+
+    @BeforeClass
+    public void setUpClass() { userService = new UserService(); }
+
+    @Test(groups = {"smoke", "regression"})
+    @Story("Get All Users")
+    @Severity(SeverityLevel.CRITICAL)
+    @TmsLink("TC-001")
+    public void testGetAllUsers_returns200() {
+        ApiResponse response = userService.getAllUsers(1, 10);
+        AssertionUtil.assertStatusCode(response, 200);
+        AssertionUtil.assertBodyNotEmpty(response);
+        AssertionUtil.assertResponseTimeBelow(response, 3000);
+        SchemaValidator.validate(response, "schemas/user-schema.json");
+        attachToAllure("Response Body", response.getBody());
+    }
+}
+```
+
+### GraphQL
+
+```java
+@Test(groups = "smoke")
+public void testGetUserQuery_returnsData() {
+    GraphQLRequest request = GraphQLQueryBuilder
+        .query("GetUser")
+        .onType("user")
+        .field("id").field("name").field("email")
+        .variable("id", "ID!", "1")
+        .build();
+
+    ApiResponse response = graphQLClient.query(request);
+    AssertionUtil.assertStatusCode(response, 200);
+    AssertionUtil.assertBodyContains(response, "data");
+}
+```
+
+### gRPC
+
+```java
+@BeforeClass
+public void setUpChannel() {
+    channel = GrpcClientFactory.createChannel(config.getGrpcHost(), config.getGrpcPort());
+}
+
+@Test(groups = "integration")
+public void testGetUser_returnsUser() {
+    UserServiceGrpc.UserServiceBlockingStub stub = UserServiceGrpc.newBlockingStub(channel);
+    UserResponse response = stub.getUser(UserRequest.newBuilder().setId("1").build());
+    assertThat(response.getId()).isEqualTo("1");
+}
+```
+
+### Contract Testing
+
+```java
+@Test(groups = "smoke")
+public void testGetUsers_conformsToOpenAPISpec() {
+    ContractValidator.validateResponse(
+        restClient.get("/users"),
+        "contracts/user-api.yaml",
+        "/users", "GET"
+    );
+}
+```
+
+### WireMock Stub Tests
+
+```java
+@BeforeClass
+public void startWireMock() {
+    wireMock = new WireMockServer(
+        options().port(8080).usingFilesUnderClasspath("wiremock")
+    );
+    wireMock.start();
+}
+
+@Test(groups = "smoke")
+public void testGetUser_returnsStubResponse() {
+    ApiResponse response = restClient.get("/users/1");
+    AssertionUtil.assertStatusCode(response, 200);
+    AssertionUtil.assertBodyContains(response, "Alice");
+}
+```
+
+---
+
+## 22. Authentication Strategies
+
+```java
+// Basic Auth
+RestClient client = ClientFactory.createRestClient(
+    new BasicAuthStrategy("username", "password")
+);
+
+// Bearer Token (JWT)
+RestClient client = ClientFactory.createRestClient(
+    new BearerTokenAuth("eyJhbGciOiJSUzI1NiJ9...")
+);
+
+// API Key injected as a request header
+RestClient client = ClientFactory.createRestClient(
+    new ApiKeyAuth("X-API-Key", config.getApiKey())
+);
+
+// OAuth2 — auto-fetches, caches, and refreshes tokens
+RestClient client = ClientFactory.createRestClient(
+    new OAuth2Auth(
+        config.getOAuth2TokenUrl(),
+        config.getClientId(),
+        config.getClientSecret()
+    )
+);
+```
+
+OAuth2 token cache is cleared in `BaseTest.globalTearDown()`:
+
+```java
+OAuth2Auth.clearCache();
+```
+
+---
+
+## 23. Adding New APIs
+
+### Step 1: Service Class
+
+```java
+public class OrderService extends BaseService {
+    public ApiResponse getAllOrders()               { return get("/orders", Map.of()); }
+    public ApiResponse createOrder(Request req)    { return post("/orders", req); }
+
+    @Data @Builder
+    public static class Request {
+        private String userId;
+        private List<String> productIds;
+    }
+}
+```
+
+### Step 2: JSON Schema
 
 ```json
 // src/test/resources/schemas/order-schema.json
@@ -685,108 +1252,167 @@ public class OrderService extends BaseService {
   "type": "object",
   "required": ["id", "userId", "status"],
   "properties": {
-    "id": { "type": "string" },
+    "id":     { "type": "string" },
     "userId": { "type": "string" },
-    "status": { "type": "string", "enum": ["pending", "confirmed", "shipped", "delivered"] }
+    "status": { "type": "string", "enum": ["pending", "confirmed", "shipped"] }
   }
 }
 ```
 
-### Step 3: Add WireMock Stub
-
-```json
-// src/test/resources/wiremock/mappings/create-order-stub.json
-{
-  "request": { "method": "POST", "url": "/orders" },
-  "response": {
-    "status": 201,
-    "jsonBody": { "id": "order-1", "status": "pending" }
-  }
-}
-```
-
-### Step 4: Add OpenAPI Contract
-
-Update `src/test/resources/contracts/user-api.yaml` (or create a new spec) with the `/orders` path.
-
-### Step 5: Write Tests
+### Step 3: Test Class
 
 ```java
-// src/test/java/com/framework/rest/OrderApiTest.java
 @Epic("Order Management")
 @Feature("REST API - Orders")
 public class OrderApiTest extends BaseTest {
 
     private OrderService orderService;
-
-    @BeforeClass
-    public void setUp() { orderService = new OrderService(); }
+    @BeforeClass public void setUp() { orderService = new OrderService(); }
 
     @Test(groups = {"smoke", "regression"})
     @Story("Create Order")
     @Severity(SeverityLevel.CRITICAL)
-    public void testCreateOrder_returns201() {
-        var request = OrderService.CreateOrderRequest.builder()
-            .userId("1")
+    @TmsLink("TC-100")
+    public void testCreateOrder_validPayload_returns201() {
+        var req = OrderService.Request.builder()
+            .userId(TestDataFactory.uuid())
             .productIds(List.of("prod-1", "prod-2"))
-            .paymentMethod("card")
             .build();
 
-        ApiResponse response = orderService.createOrder(request);
+        ApiResponse response = orderService.createOrder(req);
         AssertionUtil.assertStatusCode(response, 201);
         SchemaValidator.validate(response, "schemas/order-schema.json");
     }
 }
 ```
 
-### Step 6: Add to TestNG Suite
+### Step 4: Register in Suite XMLs
 
-```xml
-<!-- testng.xml -->
-<test name="Order Tests">
-    <classes>
-        <class name="com.framework.rest.OrderApiTest"/>
-    </classes>
-</test>
-```
+Add the class to `testng.xml`, `testng-smoke.xml`, and/or `testng-regression.xml`.
 
 ---
 
-## 13. Best Practices
+## 24. Best Practices & Conventions
 
-### Scalability
+### Test Naming
 
-- **Thread-safe by design**: `ConfigManager` and `OAuth2Auth` use `volatile` + `synchronized` for thread safety. All immutable objects use `Collections.unmodifiableList/Map`.
-- **Parallel execution**: TestNG suites are configured for parallel class execution. Increase `thread-count` for faster runs.
-- **Stateless clients**: `RestClient` and `GraphQLClient` are stateless — safe to share across threads.
-- **Connection pooling**: Rest Assured reuses HTTP connections by default. gRPC `ManagedChannel` should be shared per service.
+```
+test<Action>_<Condition>_<ExpectedResult>()
 
-### Maintainability
+testGetAllUsers_returns200()
+testCreateUser_invalidEmail_returns400()
+testGetUserById_nonExistentId_returns404()
+```
 
-- **Service layer isolation**: Never call clients directly from tests. All HTTP logic lives in services. Tests only know about service methods and `ApiResponse`.
-- **Config-driven**: All environment-specific values live in YAML files, never hardcoded in tests.
-- **DRY data providers**: Use `CsvDataReader.toDataProvider()` and `JsonUtil.fromJsonList()` for test data. Never repeat test data inline.
-- **Descriptive test names**: Follow `testMethodName_condition_expectedOutcome` naming.
+### Required Annotations on Every Test
 
-### Avoiding Duplication
+```java
+@Test(groups = {"smoke"})                     // always specify group
+@Story("Short user story")                    // required
+@Severity(SeverityLevel.CRITICAL)             // CRITICAL / NORMAL / MINOR
+@TmsLink("TC-XXX")                            // required: test case ID
+@Description("One sentence explaining goal")  // required
+```
 
-- **Reuse `BaseTest`**: Common setup, teardown, client creation, and Allure attachment helpers all live in `BaseTest`.
-- **Share `ContractValidator` instances**: Use `ContractValidator.fromClasspath(specPath)` — it caches validators by spec path.
-- **Extend `BaseService`**: Common HTTP helpers (`get`, `post`, `put`, `delete`) are in `BaseService`. Never duplicate them in concrete services.
-- **WireMock stubs as classpath files**: Stub JSON files are loaded automatically from `wiremock/mappings/` — no code needed for standard stubs.
+### Data Isolation in Parallel Runs
 
-### Avoiding Test Pollution
+```java
+// Always use unique identifiers to avoid conflicts between parallel threads
+String email = TestDataFactory.uniqueEmail();  // timestamp-based unique
+String id    = TestDataFactory.uuid();         // UUID v4
+```
 
-- **Reset singletons in `@AfterSuite`**: Call `ConfigManager.reset()` and `OAuth2Auth.clearCache()`.
-- **WireMock reset**: Call `wireMockServer.resetAll()` between tests if stubs from one test could interfere with another.
-- **Scenario-based stubs**: Use `inScenario(...)` for stateful WireMock tests to avoid cross-test contamination.
+### Assertion Style
 
-### Security
+```java
+// Hard assertion (stops test immediately on failure)
+AssertionUtil.assertStatusCode(response, 201);
 
-- **Never commit credentials**: Config files use placeholder values. Real credentials should be injected via environment variables or CI/CD secrets.
-- **Use environment variables for secrets**:
-  ```yaml
-  auth:
-    clientSecret: ${CLIENT_SECRET:default-value}
-  ```
-- **Rotate API keys regularly**: The `ApiKeyAuth` strategy makes swapping keys trivial.
+// Soft assertion (collects all failures before reporting)
+AssertionUtil.softAssert(softly -> {
+    softly.assertThat(response.getStatusCode()).isEqualTo(201);
+    softly.assertThat(response.getBody()).contains("id");
+    softly.assertThat(response.getResponseTimeMs()).isLessThan(3000);
+});
+```
+
+### Configuration Conventions
+
+| Data type | Location |
+|-----------|---------|
+| Non-secret config | `config/*.yaml` |
+| Real secrets | Environment variables only |
+| Local dev secrets | `.env` file (git-ignored) |
+| CI/CD secrets | GitHub repository secrets |
+| YAML placeholder | `CHANGE_ME` |
+
+---
+
+## 25. Troubleshooting
+
+| Problem | Solution |
+|---------|---------|
+| No tests found | Check class is in TestNG XML and groups match `<include name="..."/>` |
+| Allure report is empty | Verify `target/allure-results/*.json` files exist, then re-run `mvn allure:report` |
+| WireMock: port in use | Find PID with `lsof -i :8080`, stop the process |
+| gRPC: connection refused | Check `grpcHost` and `grpcPort` in the relevant `config/*.yaml` |
+| Docker build fails | Run `docker build --no-cache -t api-tests .` |
+| OWASP scan fails | Use `mvn test -P skip-security-scan` locally; add suppression for false positives |
+| k6 not found | Install with `brew install k6` (macOS) or `sudo apt install k6` (Ubuntu) |
+| Flaky test keeps failing | Run in isolation: `mvn test -Dtest=ClassName#methodName` to remove parallel interference |
+| Secrets not resolved | Confirm env vars are exported: `echo $API_CLIENT_SECRET` |
+| Coverage check fails | Either increase line coverage or lower threshold in `pom.xml` |
+
+---
+
+## 26. Quick Reference Commands
+
+```bash
+# ── TESTS ──────────────────────────────────────────────────────────────────
+mvn test                                          # all tests, local env
+mvn test -P smoke -Denv=dev                       # smoke on dev
+mvn test -P regression -Denv=staging              # regression on staging
+mvn test -P integration -Denv=staging             # integration on staging
+mvn test -P web -Dbrowser=chrome -Denv=local      # Selenium web tests
+mvn test -P performance -Denv=staging             # performance baseline
+mvn test -Dtest=UserApiTest -Denv=dev             # single class
+mvn test -Dgroups=smoke -Denv=dev                 # by group tag
+
+# ── REPORTS ────────────────────────────────────────────────────────────────
+mvn allure:report                                 # generate Allure HTML
+allure serve target/allure-results                # live-serve Allure report
+open target/site/allure-report/index.html         # open Allure report
+open target/site/jacoco/index.html                # open JaCoCo coverage
+mvn test jacoco:report                            # run tests + coverage
+
+# ── SECURITY ───────────────────────────────────────────────────────────────
+mvn dependency-check:check                        # OWASP CVE scan
+mvn test -P skip-security-scan                    # skip OWASP scan
+
+# ── DOCKER ─────────────────────────────────────────────────────────────────
+docker build -t api-tests .                       # build image
+docker compose up --build                         # WireMock + smoke tests
+docker compose --profile reporting up             # include Allure server
+docker compose down                               # teardown
+MAVEN_PROFILE=regression docker compose up        # regression in Docker
+
+# ── LOAD TESTING ───────────────────────────────────────────────────────────
+k6 run k6/load-test.js --env BASE_URL=https://staging-api.example.com
+k6 run k6/spike-test.js --env BASE_URL=https://staging-api.example.com
+k6 run k6/load-test.js --out json=k6/results.json
+
+# ── CI/CD (GitHub CLI) ─────────────────────────────────────────────────────
+gh workflow run nightly-regression.yml -f environment=staging
+gh workflow run promote-environments.yml -f start_from=dev
+gh workflow run release-tests.yml -f tag=v1.2.0
+gh run list --workflow=smoke-tests.yml --limit=10
+
+# ── RELEASE ────────────────────────────────────────────────────────────────
+git tag v1.2.0 && git push origin v1.2.0         # triggers release-tests.yml
+
+# ── DEPENDENCY MANAGEMENT ─────────────────────────────────────────────────
+mvn versions:display-dependency-updates           # show available updates
+mvn dependency:tree                               # print full dependency tree
+mvn dependency:go-offline -B                      # pre-download all deps
+```
+
