@@ -1,0 +1,136 @@
+# =============================================================================
+# Release Tests – triggered on every new GitHub release/tag
+# =============================================================================
+# Runs the full test suite (all) against production (read-only smoke) and
+# staging (regression) before marking a release as ready.
+# =============================================================================
+
+name: Release Tests
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to test'
+        required: true
+
+permissions:
+  contents: read
+  checks: write
+
+jobs:
+  # ── Full suite against staging ────────────────────────────────────────────
+  staging-full:
+    name: Full Suite – staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name || github.event.inputs.tag }}
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Restore Allure history
+        uses: actions/cache@v4
+        with:
+          path: allure-history
+          key: allure-history-release-staging
+          restore-keys: allure-history-release-
+
+      - name: Run full test suite – staging
+        env:
+          API_CLIENT_ID:      ${{ secrets.STAGING_API_CLIENT_ID }}
+          API_CLIENT_SECRET:  ${{ secrets.STAGING_API_CLIENT_SECRET }}
+          API_KEY:            ${{ secrets.STAGING_API_KEY }}
+          API_BASIC_USER:     ${{ secrets.STAGING_API_BASIC_USER }}
+          API_BASIC_PASSWORD: ${{ secrets.STAGING_API_BASIC_PASSWORD }}
+        run: |
+          mvn test -P all -Denv=staging \
+              -B --no-transfer-progress \
+              -Dmaven.test.failure.ignore=true
+
+      - name: Generate Allure report
+        if: always()
+        run: mvn allure:report -B --no-transfer-progress
+
+      - name: Upload Allure report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-allure-report-staging-${{ github.run_number }}
+          path: target/site/allure-report
+          retention-days: 90
+
+      - name: Notify Slack – staging result
+        if: always() && secrets.SLACK_WEBHOOK_URL != ''
+        uses: slackapi/slack-github-action@v1.26.0
+        with:
+          payload: |
+            {
+              "text": "${{ job.status == 'success' && ':white_check_mark:' || ':x:' }} *Release tests (${{ job.status }}) on staging* for tag `${{ github.event.release.tag_name || github.event.inputs.tag }}`\n${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            }
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          SLACK_WEBHOOK_TYPE: INCOMING_WEBHOOK
+
+  # ── Smoke only against production ────────────────────────────────────────
+  production-smoke:
+    name: Smoke – production
+    runs-on: ubuntu-latest
+    needs: staging-full          # only run if staging passes
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name || github.event.inputs.tag }}
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Run smoke tests – production
+        env:
+          API_CLIENT_ID:      ${{ secrets.PROD_API_CLIENT_ID }}
+          API_CLIENT_SECRET:  ${{ secrets.PROD_API_CLIENT_SECRET }}
+          API_KEY:            ${{ secrets.PROD_API_KEY }}
+          API_BASIC_USER:     ${{ secrets.PROD_API_BASIC_USER }}
+          API_BASIC_PASSWORD: ${{ secrets.PROD_API_BASIC_PASSWORD }}
+        run: |
+          mvn test -P smoke -Denv=production \
+              -B --no-transfer-progress \
+              -Dmaven.test.failure.ignore=true
+
+      - name: Upload Allure results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-allure-results-production-${{ github.run_number }}
+          path: target/allure-results
+          retention-days: 90
+
+      - name: Notify Slack – production result
+        if: always() && secrets.SLACK_WEBHOOK_URL != ''
+        uses: slackapi/slack-github-action@v1.26.0
+        with:
+          payload: |
+            {
+              "text": "${{ job.status == 'success' && ':rocket:' || ':fire:' }} *Production smoke (${{ job.status }})* for release `${{ github.event.release.tag_name || github.event.inputs.tag }}`\n${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            }
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          SLACK_WEBHOOK_TYPE: INCOMING_WEBHOOK

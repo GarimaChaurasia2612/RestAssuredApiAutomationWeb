@@ -27,6 +27,7 @@ import java.util.Map;
  *   <li>Data-driven tests (CSV and JSON)</li>
  *   <li>Soft assertions</li>
  *   <li>Allure annotations for rich reporting</li>
+ *   <li>TMS link annotations for TestRail/Jira Xray integration</li>
  * </ul>
  */
 @Epic("User Management")
@@ -46,6 +47,7 @@ public class UserApiTest extends BaseTest {
     @Story("Get Users")
     @Severity(SeverityLevel.CRITICAL)
     @Description("Verify that the list users endpoint returns HTTP 200 with a non-empty body")
+    @TmsLink("TC-001")
     public void testGetAllUsers_returns200() {
         ApiResponse response = userService.getAllUsers(1, 10);
 
@@ -63,6 +65,7 @@ public class UserApiTest extends BaseTest {
     @Story("Get User by ID")
     @Severity(SeverityLevel.CRITICAL)
     @Description("Verify that a user can be fetched by their ID and matches the JSON schema")
+    @TmsLink("TC-002")
     public void testGetUserById_validId_returns200() {
         String userId = "1";
         ApiResponse response = userService.getUserById(userId);
@@ -81,6 +84,7 @@ public class UserApiTest extends BaseTest {
     @Story("Get User by ID")
     @Severity(SeverityLevel.NORMAL)
     @Description("Verify that fetching a non-existent user returns HTTP 404")
+    @TmsLink("TC-003")
     public void testGetUserById_nonExistentId_returns404() {
         ApiResponse response = userService.getUserById("non-existent-id-12345");
         AssertionUtil.assertStatusCode(response, 404);
@@ -92,6 +96,7 @@ public class UserApiTest extends BaseTest {
     @Story("Create User")
     @Severity(SeverityLevel.CRITICAL)
     @Description("Verify that a new user can be created successfully")
+    @TmsLink("TC-004")
     public void testCreateUser_validPayload_returns201() {
         CreateUserRequest request = CreateUserRequest.builder()
                 .name("Test User")
@@ -111,6 +116,7 @@ public class UserApiTest extends BaseTest {
     @Story("Create User")
     @Severity(SeverityLevel.NORMAL)
     @Description("Verify that creating a user with an invalid email returns HTTP 400")
+    @TmsLink("TC-005")
     public void testCreateUser_invalidEmail_returns400() {
         CreateUserRequest request = CreateUserRequest.builder()
                 .name("Invalid User")
@@ -128,6 +134,7 @@ public class UserApiTest extends BaseTest {
     @Story("Update User")
     @Severity(SeverityLevel.NORMAL)
     @Description("Verify that an existing user can be updated")
+    @TmsLink("TC-006")
     public void testUpdateUser_validPayload_returns200() {
         String userId = "1";
         UpdateUserRequest request = UpdateUserRequest.builder()
@@ -147,6 +154,7 @@ public class UserApiTest extends BaseTest {
     @Story("Delete User")
     @Severity(SeverityLevel.NORMAL)
     @Description("Verify that a user can be deleted")
+    @TmsLink("TC-007")
     public void testDeleteUser_existingId_returns204() {
         ApiResponse response = userService.deleteUser("1");
         AssertionUtil.assertStatusCode(response, 204);

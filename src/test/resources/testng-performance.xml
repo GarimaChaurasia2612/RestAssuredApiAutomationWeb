@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<!--
+  Performance Baseline Test Suite
+  Runs the smoke group and asserts SLA thresholds.
+  For full load testing use the k6 scripts in k6/
+  Run with: mvn test -P performance -Denv=staging
+-->
+<suite name="Performance Test Suite" verbose="2" parallel="classes" thread-count="4">
+    <listeners>
+        <listener class-name="io.qameta.allure.testng.AllureTestNg"/>
+        <listener class-name="com.framework.base.RetryAnalyzerListener"/>
+    </listeners>
+
+    <test name="Performance Smoke">
+        <groups>
+            <run>
+                <include name="smoke"/>
+            </run>
+        </groups>
+        <classes>
+            <class name="com.framework.rest.UserApiTest"/>
+            <class name="com.framework.rest.ProductApiTest"/>
+            <class name="com.framework.graphql.GraphQLApiTest"/>
+        </classes>
+    </test>
+</suite>

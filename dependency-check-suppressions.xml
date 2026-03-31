@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  OWASP Dependency-Check Suppressions
+  =====================================
+  Use this file to suppress known false positives.
+  Document every suppression with the reason and a review date.
+
+  Run the dependency scan:
+    mvn dependency-check:check
+
+  To skip the scan during normal builds:
+    mvn test -P skip-security-scan
+-->
+<suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd">
+
+    <!--
+    Example suppression – uncomment and fill in when needed:
+
+    <suppress>
+        <notes>
+            False positive: CVE-XXXX-XXXXX does not apply because ...
+            Reviewed: YYYY-MM-DD | Next review: YYYY-MM-DD
+        </notes>
+        <cve>CVE-XXXX-XXXXX</cve>
+    </suppress>
+    -->
+
+</suppressions>

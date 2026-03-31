@@ -6,11 +6,14 @@ grpcPort: 443
 
 auth:
   oauth2TokenUrl: https://dev-auth.example.com/oauth/token
+  # All secret values are resolved from environment variables at runtime.
+  # Required env vars: API_CLIENT_ID, API_CLIENT_SECRET, API_KEY,
+  # API_BASIC_USER, API_BASIC_PASSWORD
   clientId: dev-client-id
-  clientSecret: dev-client-secret
-  apiKey: dev-api-key-abc
+  clientSecret: CHANGE_ME
+  apiKey: CHANGE_ME
   basicAuthUser: devuser
-  basicAuthPassword: devpass123
+  basicAuthPassword: CHANGE_ME
 
 timeout:
   connectionTimeoutMs: 10000

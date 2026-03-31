@@ -1,0 +1,139 @@
+# =============================================================================
+# Nightly Regression Tests – runs every night at 02:00 UTC
+# =============================================================================
+# Runs the full regression suite against staging.
+# On failure: posts a Slack alert so the team knows before the working day.
+# =============================================================================
+
+name: Nightly Regression
+
+on:
+  schedule:
+    - cron: '0 2 * * *'        # 02:00 UTC every day
+  workflow_dispatch:            # allow manual trigger
+    inputs:
+      environment:
+        description: 'Target environment'
+        required: true
+        default: 'staging'
+        type: choice
+        options: [dev, staging, production]
+
+permissions:
+  contents: read
+  checks: write
+
+jobs:
+  regression:
+    name: Regression Tests (${{ github.event.inputs.environment || 'staging' }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: maven
+
+      # ── Restore Allure history ───────────────────────────────────────────
+      - name: Restore Allure history
+        uses: actions/cache@v4
+        with:
+          path: allure-history
+          key: allure-history-regression-${{ github.event.inputs.environment || 'staging' }}
+          restore-keys: allure-history-regression-
+
+      # ── Run Regression Tests ─────────────────────────────────────────────
+      - name: Run regression tests
+        env:
+          API_CLIENT_ID:      ${{ secrets.API_CLIENT_ID }}
+          API_CLIENT_SECRET:  ${{ secrets.API_CLIENT_SECRET }}
+          API_KEY:            ${{ secrets.API_KEY }}
+          API_BASIC_USER:     ${{ secrets.API_BASIC_USER }}
+          API_BASIC_PASSWORD: ${{ secrets.API_BASIC_PASSWORD }}
+        run: |
+          ENV=${{ github.event.inputs.environment || 'staging' }}
+          mvn test -P regression -Denv=$ENV \
+              -B --no-transfer-progress \
+              -Dmaven.test.failure.ignore=true
+
+      # ── Allure history management ────────────────────────────────────────
+      - name: Copy Allure history into results
+        if: always()
+        run: |
+          if [ -d allure-history ]; then
+            cp -r allure-history target/allure-results/history || true
+          fi
+
+      - name: Generate Allure report
+        if: always()
+        run: mvn allure:report -B --no-transfer-progress
+
+      - name: Save Allure history
+        if: always()
+        run: |
+          mkdir -p allure-history
+          cp -r target/site/allure-report/history/. allure-history/ 2>/dev/null || true
+
+      # ── Upload artifacts ─────────────────────────────────────────────────
+      - name: Upload Allure results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-results-regression-${{ github.run_number }}
+          path: target/allure-results
+          retention-days: 30
+
+      - name: Upload Allure HTML report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-report-regression-${{ github.run_number }}
+          path: target/site/allure-report
+          retention-days: 30
+
+      - name: Upload test logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs-regression-${{ github.run_number }}
+          path: target/logs
+          retention-days: 14
+
+      - name: Upload JaCoCo coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report-${{ github.run_number }}
+          path: target/site/jacoco
+          retention-days: 30
+
+      # ── Slack Notification ───────────────────────────────────────────────
+      - name: Notify Slack on success
+        if: success() && secrets.SLACK_WEBHOOK_URL != ''
+        uses: slackapi/slack-github-action@v1.26.0
+        with:
+          payload: |
+            {
+              "text": ":white_check_mark: *Nightly Regression PASSED* on `${{ github.event.inputs.environment || 'staging' }}`\n*Run:* ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            }
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          SLACK_WEBHOOK_TYPE: INCOMING_WEBHOOK
+
+      - name: Notify Slack on failure
+        if: failure() && secrets.SLACK_WEBHOOK_URL != ''
+        uses: slackapi/slack-github-action@v1.26.0
+        with:
+          payload: |
+            {
+              "text": ":x: *Nightly Regression FAILED* on `${{ github.event.inputs.environment || 'staging' }}`\n*Run:* ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}\n<!here> please investigate before the start of business."
+            }
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          SLACK_WEBHOOK_TYPE: INCOMING_WEBHOOK
