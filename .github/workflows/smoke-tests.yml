@@ -30,7 +30,7 @@ jobs:
     steps:
       # ── Checkout ────────────────────────────────────────────────────────
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       # ── Java ─────────────────────────────────────────────────────────────
       - name: Set up JDK 17
