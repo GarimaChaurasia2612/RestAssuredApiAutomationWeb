@@ -40,7 +40,7 @@
 
         <!-- Contract Testing -->
         <openapi-validator.version>2.40.0</openapi-validator.version>
-        <swagger-parser.version>2.1.21</swagger-parser.version>
+        <swagger-parser.version>2.1.40</swagger-parser.version>
 
         <!-- Config -->
         <snakeyaml.version>2.2</snakeyaml.version>
