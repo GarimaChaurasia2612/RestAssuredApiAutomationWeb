@@ -84,7 +84,7 @@ jobs:
       # ── Upload Allure results as artifact ───────────────────────────────
       - name: Upload Allure results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: allure-results-smoke-${{ matrix.env }}-${{ github.run_number }}
           path: target/allure-results
@@ -93,7 +93,7 @@ jobs:
       # ── Upload Allure HTML report ────────────────────────────────────────
       - name: Upload Allure HTML report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: allure-report-smoke-${{ matrix.env }}-${{ github.run_number }}
           path: target/site/allure-report
@@ -102,7 +102,7 @@ jobs:
       # ── Upload test logs ─────────────────────────────────────────────────
       - name: Upload test logs
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: logs-smoke-${{ matrix.env }}-${{ github.run_number }}
           path: target/logs

@@ -83,7 +83,7 @@ jobs:
       # ── Upload artifacts ─────────────────────────────────────────────────
       - name: Upload Allure results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: allure-results-regression-${{ github.run_number }}
           path: target/allure-results
@@ -91,7 +91,7 @@ jobs:
 
       - name: Upload Allure HTML report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: allure-report-regression-${{ github.run_number }}
           path: target/site/allure-report
@@ -99,7 +99,7 @@ jobs:
 
       - name: Upload test logs
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: logs-regression-${{ github.run_number }}
           path: target/logs
@@ -107,7 +107,7 @@ jobs:
 
       - name: Upload JaCoCo coverage report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: coverage-report-${{ github.run_number }}
           path: target/site/jacoco
