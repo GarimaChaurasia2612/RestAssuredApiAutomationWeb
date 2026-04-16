@@ -140,7 +140,7 @@ jobs:
       # ── Final Slack summary ───────────────────────────────────────────────
       - name: Notify Slack – promotion complete
         if: success() && secrets.SLACK_WEBHOOK_URL != ''
-        uses: slackapi/slack-github-action@v1.26.0
+        uses: slackapi/slack-github-action@v3.0.1
         with:
           payload: |
             {
@@ -152,7 +152,7 @@ jobs:
 
       - name: Notify Slack – promotion failed
         if: failure() && secrets.SLACK_WEBHOOK_URL != ''
-        uses: slackapi/slack-github-action@v1.26.0
+        uses: slackapi/slack-github-action@v3.0.1
         with:
           payload: |
             {

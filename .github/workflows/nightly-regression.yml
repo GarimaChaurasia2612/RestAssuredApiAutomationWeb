@@ -116,7 +116,7 @@ jobs:
       # ── Slack Notification ───────────────────────────────────────────────
       - name: Notify Slack on success
         if: success() && secrets.SLACK_WEBHOOK_URL != ''
-        uses: slackapi/slack-github-action@v1.26.0
+        uses: slackapi/slack-github-action@v3.0.1
         with:
           payload: |
             {
@@ -128,7 +128,7 @@ jobs:
 
       - name: Notify Slack on failure
         if: failure() && secrets.SLACK_WEBHOOK_URL != ''
-        uses: slackapi/slack-github-action@v1.26.0
+        uses: slackapi/slack-github-action@v3.0.1
         with:
           payload: |
             {
