@@ -70,7 +70,7 @@
 
         <!-- Selenium / WebDriver -->
         <selenium.version>4.21.0</selenium.version>
-        <webdrivermanager.version>6.1.0</webdrivermanager.version>
+        <webdrivermanager.version>6.3.4</webdrivermanager.version>
 
         <!-- Maven plugins -->
         <maven-surefire.version>3.2.5</maven-surefire.version>
