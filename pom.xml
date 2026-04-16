@@ -29,8 +29,8 @@
         <allure-testng.version>2.26.0</allure-testng.version>
 
         <!-- gRPC -->
-        <grpc.version>1.75.0</grpc.version>
-        <protobuf.version>3.25.5</protobuf.version>
+        <grpc.version>1.80.0</grpc.version>
+        <protobuf.version>4.34.1</protobuf.version>
         <protoc.version>3.25.5</protoc.version>
         <os-maven-plugin.version>1.7.1</os-maven-plugin.version>
         <protobuf-maven-plugin.version>0.6.1</protobuf-maven-plugin.version>
