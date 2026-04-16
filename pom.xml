@@ -44,7 +44,7 @@
 
         <!-- Config -->
         <snakeyaml.version>2.2</snakeyaml.version>
-        <jackson.version>2.17.0</jackson.version>
+        <jackson.version>2.21</jackson.version>
 
         <!-- Logging -->
         <slf4j.version>2.0.12</slf4j.version>
