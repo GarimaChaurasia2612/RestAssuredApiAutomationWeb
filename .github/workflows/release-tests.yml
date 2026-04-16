@@ -65,7 +65,7 @@ jobs:
 
       - name: Upload Allure report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: release-allure-report-staging-${{ github.run_number }}
           path: target/site/allure-report
@@ -117,7 +117,7 @@ jobs:
 
       - name: Upload Allure results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: release-allure-results-production-${{ github.run_number }}
           path: target/allure-results
