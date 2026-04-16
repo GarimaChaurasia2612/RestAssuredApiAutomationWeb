@@ -39,7 +39,7 @@
         <wiremock.version>3.5.4</wiremock.version>
 
         <!-- Contract Testing -->
-        <openapi-validator.version>2.40.0</openapi-validator.version>
+        <openapi-validator.version>2.46.1</openapi-validator.version>
         <swagger-parser.version>2.1.21</swagger-parser.version>
 
         <!-- Config -->
