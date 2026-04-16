@@ -20,7 +20,7 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 
         <!-- Core -->
-        <rest-assured.version>5.4.0</rest-assured.version>
+        <rest-assured.version>6.0.0</rest-assured.version>
         <testng.version>7.9.0</testng.version>
         <junit5.version>5.10.2</junit5.version>
 
